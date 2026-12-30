@@ -287,7 +287,6 @@
 "Schnitt" = "Weight";
 "Schon belegt" = "Already in use";
 "Schreibmaschine" = "Typewriter";
-"Schreibtisch" = "Desktop";
 "Schrift" = "Font";
 "Schriften, Farben, Inhalt" = "Fonts, colors, content";
 "Schriftfarbe" = "Text color";
@@ -353,3 +352,9 @@
 "„%@“ ist übernommen" = "“%@” added";
 "„%@“ übernehmen" = "Add “%@”";
 "Weich überblenden" = "Crossfade";
+"Anordnung" = "Layout";
+"Bewegung" = "Motion";
+"Bildschirme" = "Displays";
+"Format und Größe" = "Format and size";
+"Raster" = "Grid";
+"Zeitplan" = "Timing";

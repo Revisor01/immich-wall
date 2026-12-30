@@ -10,11 +10,12 @@ struct EinstellungenAnsicht: View {
     @State private var sucheOffen = false
 
     private enum Bereich: CaseIterable {
-        case bilder, schreibtisch, beschriftung, allgemein, ueber
+        case bilder, anordnung, wechsel, beschriftung, allgemein, ueber
         var name: String {
             switch self {
             case .bilder: String(localized: "Bilder")
-            case .schreibtisch: String(localized: "Schreibtisch")
+            case .anordnung: String(localized: "Anordnung")
+            case .wechsel: String(localized: "Wechsel")
             case .beschriftung: String(localized: "Beschriftung")
             case .allgemein: String(localized: "Allgemein")
             case .ueber: String(localized: "Über")
@@ -23,7 +24,8 @@ struct EinstellungenAnsicht: View {
         var symbol: String {
             switch self {
             case .bilder: "photo.on.rectangle.angled"
-            case .schreibtisch: "menubar.dock.rectangle"
+            case .anordnung: "rectangle.3.group"
+            case .wechsel: "clock.arrow.circlepath"
             case .beschriftung: "textformat"
             case .allgemein: "gearshape"
             case .ueber: "info.circle"
@@ -48,7 +50,8 @@ struct EinstellungenAnsicht: View {
                 Form {
                     switch bereich {
                     case .bilder: if !modell.eingerichtet { einrichten }; motive; if modell.einstellungen.motivwahl.istMotiv { quellen }; filter
-                    case .schreibtisch: wechsel; bildschirme
+                    case .anordnung: raster; groesse; bildschirme
+                    case .wechsel: zeitplan; bewegung
                     case .beschriftung: beschriftung
                     case .allgemein: allgemein; zugaenge; kuerzel
                     case .ueber: ueber
@@ -226,7 +229,6 @@ struct EinstellungenAnsicht: View {
 
     private var filter: some View {
         Section("Welche Bilder") {
-            Picker("Format", selection: $modell.einstellungen.format) { ForEach(Bildformat.allCases, id: \.self) { Text($0.name) } }
             if !modell.einstellungen.nachPersonen, modell.einstellungen.motivwahl != .sammlungen, modell.einstellungen.immich || !modell.einstellungen.motivwahl.istMotiv {
                 Picker(selection: $modell.einstellungen.menschen) { ForEach(Menschen.allCases, id: \.self) { Text($0.name) } } label: {
                     Text("Eigene Fotos")
@@ -234,6 +236,12 @@ struct EinstellungenAnsicht: View {
                 }
             }
             Picker("Helligkeit", selection: $modell.einstellungen.helligkeit) { ForEach(Helligkeit.allCases, id: \.self) { Text($0.name) } }
+        }
+    }
+
+    private var groesse: some View {
+        Section("Format und Größe") {
+            Picker("Format", selection: $modell.einstellungen.format) { ForEach(Bildformat.allCases, id: \.self) { Text($0.name) } }
             Picker("Mindestgröße", selection: $modell.einstellungen.mindestbreite) {
                 Text("Klein (2560 Punkte)").tag(2560)
                 Text("4K (3840 Punkte)").tag(3840)
@@ -243,8 +251,8 @@ struct EinstellungenAnsicht: View {
         }
     }
 
-    private var wechsel: some View {
-        Section("Wechsel") {
+    private var zeitplan: some View {
+        Section("Zeitplan") {
             Picker("Neues Bild", selection: $modell.einstellungen.takt) { ForEach(Takt.allCases, id: \.self) { Text($0.name) } }
             if modell.einstellungen.takt == .eigener {
                 LabeledContent {
@@ -260,6 +268,11 @@ struct EinstellungenAnsicht: View {
                 }
             }
             if modell.einstellungen.takt != .vonHand { Toggle("Countdown in der Menüleiste", isOn: $modell.einstellungen.countdown) }
+        }
+    }
+
+    private var bewegung: some View {
+        Section("Bewegung") {
             if modell.einstellungen.bewegung == .aus { Toggle("Weich überblenden", isOn: $modell.einstellungen.ueberblenden) }
             Picker("Bewegung im Bild", selection: $modell.einstellungen.bewegung) { ForEach(Bewegung.allCases, id: \.self) { Text($0.name) } }
             if modell.einstellungen.bewegung != .aus {
@@ -271,13 +284,18 @@ struct EinstellungenAnsicht: View {
         }
     }
 
-    private var bildschirme: some View {
-        Section("Bildschirm") {
+    private var raster: some View {
+        Section("Raster") {
             Picker("Bilder im Raster", selection: $modell.einstellungen.raster) {
                 Text("Nur eins").tag(1)
                 ForEach(2...Raster.hoechstens, id: \.self) { Text("\($0) Bilder").tag($0) }
             }
             if modell.einstellungen.raster > 1 { Toggle("Schmale Fugen dazwischen", isOn: $modell.einstellungen.rasterFugen) }
+        }
+    }
+
+    private var bildschirme: some View {
+        Section("Bildschirme") {
             Picker(selection: $modell.einstellungen.verteilung) { ForEach(Verteilung.allCases, id: \.self) { Text($0.name) } } label: {
                 Text("Mehrere Bildschirme")
                 if modell.schirmzahl < 2 { Text("Wirkt, sobald ein zweiter angeschlossen ist.") }
