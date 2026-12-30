@@ -53,9 +53,7 @@ Requires macOS 15 or later, on Apple silicon or Intel.
 
 1. Download the DMG from the [latest release](https://github.com/Revisor01/immich-wall/releases/latest)
    and drag **Immich Wall** to your Applications folder.
-2. Open it. macOS blocks the first launch because the app is not notarized by
-   Apple yet: go to System Settings › Privacy & Security and click **Open Anyway**.
-   The settings then appear.
+2. Open it. The settings appear on first launch.
 3. Enter your Immich address and an API key, an Unsplash access key, or both.
 
 | Service | What you need |

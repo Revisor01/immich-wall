@@ -43,9 +43,7 @@ Ab macOS 15, auf Apple- und Intel-Macs.
 
 1. Das DMG aus dem [neuesten Release](https://github.com/Revisor01/immich-wall/releases/latest)
    laden und **Immich Wall** in den Ordner Programme ziehen.
-2. Öffnen. Den ersten Start blockiert macOS, weil Apple die App noch nicht
-   beglaubigt hat: in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf
-   **Dennoch öffnen** klicken. Danach erscheinen die Einstellungen.
+2. Öffnen. Beim ersten Start erscheinen die Einstellungen.
 3. Adresse und API-Schlüssel von Immich eintragen, einen Schlüssel von Unsplash
    oder beides.
 
