@@ -6,7 +6,7 @@
 
 <p align="center">
   Your <a href="https://immich.app">Immich</a> photos as your Mac wallpaper —<br>
-  a small menu bar app that also works with Unsplash alone.
+  a small app in the menu bar.
 </p>
 
 <p align="center">
@@ -24,14 +24,14 @@
 </p>
 
 > Unofficial. Immich Wall is an independent project and is not affiliated with
-> or endorsed by Immich or Unsplash.
+> or endorsed by Immich.
 
 ## Features
 
 - **Pick what you see** — certain people, selected albums, random photos from
   your whole library, or motifs and keywords through Immich's smart search
-- **Unsplash** — search collections and keywords in the app and keep the ones
-  you like, as a fallback for Immich or entirely on its own
+- **Your own folder** — images from a folder on your Mac and the ones you saved
+  can join in
 - **Grid** — up to nine photos per display, arranged so little gets cropped
 - **Multiple displays** — the same image everywhere, a different one on each,
   or one stretched across all
@@ -54,18 +54,16 @@ Requires macOS 15 or later, on Apple silicon or Intel.
 1. Download the DMG from the [latest release](https://github.com/Revisor01/immich-wall/releases/latest)
    and drag **Immich Wall** to your Applications folder.
 2. Open it. The settings appear on first launch.
-3. Enter your Immich address and an API key, an Unsplash access key, or both.
+3. Enter your Immich address and an API key.
 
 | Service | What you need |
 |---|---|
 | Immich | An API key from your account settings with `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read` and `face.read`, plus `asset.update` for favorites |
-| Unsplash | The access key of a free [Unsplash application](https://unsplash.com/oauth/applications), initially limited to 50 requests per hour |
 
 ## Privacy
 
-The app talks only to your Immich server and, if you use it, to Unsplash. No
-analytics, no accounts, no service in between. Your keys are stored in a file
-on your Mac that only your user can read. People detection runs on the Mac.
+The app talks only to your Immich server. No analytics, no accounts, no service
+in between. Your key is stored in a file on your Mac that only your user can read. People detection runs on the Mac.
 
 ## Build it yourself
 
@@ -97,11 +95,11 @@ The app is free and complete. If you like it, you can leave a tip through
 Immich Wall is licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
 Photos in the screenshots, via Unsplash:
-[JP Desvigne](https://unsplash.com/photos/mSMPgg0n5wI),
-[Bart Jaillet](https://unsplash.com/photos/JE9_qFVTP0w),
-[John Towner](https://unsplash.com/photos/prd5CXMsD68),
-[Dave Hoefler](https://unsplash.com/photos/V5-qj1_N8CE),
-[Matthew Sichkaruk](https://unsplash.com/photos/l1G2uky9aTA).
+[Pascal Debrunner](https://unsplash.com/photos/-4iFZizAAZ8),
+[Joel & Jasmin Førestbird](https://unsplash.com/photos/efuwb5eBDrI),
+[Nathan Anderson](https://unsplash.com/photos/L95xDkSSuWw),
+[Sarah Mason](https://unsplash.com/photos/cUY7u2Fskk4),
+[Elly M](https://unsplash.com/photos/vUAM9eylU0g).
 
 ## Contact
 

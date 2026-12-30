@@ -4,7 +4,7 @@ import ImageIO
 import Testing
 @testable import ImmichWallKern
 
-private func tag(_ j: Int, _ m: Int, _ t: Int, _ h: Int = 12) -> Date { Kirchenjahr.kalender.date(from: DateComponents(year: j, month: m, day: t, hour: h))! }
+func tag(_ j: Int, _ m: Int, _ t: Int, _ h: Int = 12) -> Date { Kirchenjahr.kalender.date(from: DateComponents(year: j, month: m, day: t, hour: h))! }
 
 @Test func osternUndAdvent() {
     #expect(Kirchenjahr.ostersonntag(2027) == tag(2027, 3, 28, 0))
@@ -33,12 +33,6 @@ private func tag(_ j: Int, _ m: Int, _ t: Int, _ h: Int = 12) -> Date { Kirchenj
     #expect(Kirchenjahr.heute(tag(2027, 3, 26)).farbe == .schwarz)
     #expect(Kirchenjahr.heute(tag(2027, 10, 3)).titel == "Erntedank")
     #expect(Kirchenjahr.heute(tag(2026, 11, 22)).titel == "Ewigkeitssonntag")
-}
-
-@Test func jedesMotivHatEineUebersetzung() {
-    let alle = Set(Zeit.allCases.flatMap(\.motive) + (0..<366).flatMap { Kirchenjahr.heute(tag(2027, 1, 1 + $0)).festmotive })
-    #expect(alle.filter { Kirchenjahr.englisch[$0] == nil }.isEmpty)
-    #expect(Kirchenjahr.suchwort("Büsum") == "Büsum")
 }
 
 @Test func motivwahl() {
@@ -75,7 +69,7 @@ private func tag(_ j: Int, _ m: Int, _ t: Int, _ h: Int = 12) -> Date { Kirchenj
     let z = Zugang.aus("# Kommentar\nexport IMMICH_URL=\"https://foto.example\" # hier\nIMMICH_API_KEY='a b'\nexport UNSPLASH_ACCESS_KEY=xyz # neu\n")
     #expect(z.immichURL?.absoluteString == "https://foto.example")
     #expect(z.immichSchluessel == "a b")
-    #expect(z.unsplashSchluessel == "xyz")
+    #expect(z.unsplashSchluessel == (Fassung.mitUnsplash ? "xyz" : nil))
     #expect(Zugang.aus("IMMICH_API_KEY=\n").immichSchluessel == nil)
 }
 
@@ -128,7 +122,7 @@ private func flaeche(_ grau: CGFloat) -> CGImage {
     e.personen = []
     #expect(Quellen.aktive(e).isEmpty)
     e.motivwahl = .eigene
-    #expect(Quellen.aktive(e) == [.unsplash, .ordner, .gemerkt])
+    #expect(Quellen.aktive(e) == (Fassung.mitUnsplash ? [.unsplash, .ordner, .gemerkt] : [.ordner, .gemerkt]))
 }
 
 @Test func fruehererSchalterOhneMenschen() throws {
@@ -159,7 +153,7 @@ private func flaeche(_ grau: CGFloat) -> CGImage {
     var e = Einstellungen()
     e.alben = [AlbumWahl(id: "x", name: "Norwegen")]; e.personen = [AlbumWahl(id: "a", name: "Anna")]; e.gemerkte = true
     func felder(_ w: Motivwahl) -> [String?] { e.motivwahl = w; let f = Quellen.suche(e); return [(f["albumIds"] as? [String])?.first, (f["personIds"] as? [String])?.first] }
-    #expect(felder(.kirchenjahr) == [nil, nil] && Quellen.aktive(e) == [.unsplash, .immich, .gemerkt])
+    #expect(felder(.kirchenjahr) == [nil, nil] && Quellen.aktive(e) == (Fassung.mitUnsplash ? [.unsplash, .immich, .gemerkt] : [.immich, .gemerkt]))
     #expect(felder(.alben) == ["x", nil] && Quellen.aktive(e) == [.immich])
     #expect(felder(.personen) == [nil, "a"] && Quellen.aktive(e) == [.immich])
     #expect(felder(.zufall) == [nil, nil] && Quellen.aktive(e) == [.immich])
@@ -176,7 +170,7 @@ private func flaeche(_ grau: CGFloat) -> CGImage {
     print("LIVE Zufall \(b.titel) | \(b.zeile)")
 }
 
-@Test(arguments: [(Motivwahl.personen, "Es ist noch keine Person gewählt."), (.alben, "Es ist noch kein Album gewählt."), (.sammlungen, "Es ist noch keine Sammlung gewählt.")])
+@Test(arguments: [(Motivwahl.personen, "Es ist noch keine Person gewählt."), (.alben, "Es ist noch kein Album gewählt.")])
 func ohneGewaehltesKommtEinHinweis(_ wahl: Motivwahl, _ text: String) async throws {
     var e = Einstellungen(); e.motivwahl = wahl
     let ordner = FileManager.default.temporaryDirectory
@@ -203,24 +197,6 @@ func ohneGewaehltesKommtEinHinweis(_ wahl: Motivwahl, _ text: String) async thro
     #expect(Pruefung.helligkeit(try #require(fertig.cropping(to: CGRect(x: 0, y: 0, width: 200, height: 1000)))) < 0.85)
 }
 
-@Test func unsplashKommtZuletzt() {
-    var e = Einstellungen()
-    e.gemerkte = true
-    #expect((0..<50).allSatisfy { _ in Quellen.reihenfolge(e).last == .unsplash })
-    e.unsplashNurErsatz = false
-    #expect(Set((0..<200).map { _ in Quellen.reihenfolge(e)[0] }) == [.unsplash, .immich, .gemerkt])
-    e = Einstellungen(); e.immich = false
-    #expect(Quellen.reihenfolge(e) == [.unsplash])
-}
-
-@Test func sammlungenUndQuellen() {
-    var e = Einstellungen()
-    e.immich = false; e.ordnerAn = true
-    #expect(Quellen.aktive(e) == [.unsplash])
-    e.ordner = "/tmp"
-    #expect(Quellen.aktive(e) == [.unsplash, .ordner])
-}
-
 @Test func leereFlaecheZeigtNiemanden() { #expect(!Pruefung.zeigtMenschen(flaeche(0.5))) }
 
 @Test func angabenUnterDemFoto() {
@@ -236,7 +212,7 @@ func ohneGewaehltesKommtEinHinweis(_ wahl: Motivwahl, _ text: String) async thro
     b.herkunft = .unsplash; b.motiv = "Winterwald"; w.an = true
     #expect(w.auswahl(b) == nil)
     w.unsplash = true
-    #expect(w.auswahl(b) == Angaben(album: "Winterwald", tag: nil, ort: "Foto: Foto"))
+    #expect(w.auswahl(b) == (Fassung.mitUnsplash ? Angaben(album: "Winterwald", tag: nil, ort: "Foto: Foto") : nil))
     #expect(Quellen.tag("2005-10-08T12:00:00.000Z", sprache: "de") == "8. Oktober 2005")
     #expect(Quellen.tag("2005-10-08T12:00:00.000Z", sprache: "en") == "8 Oktober 2005")
     #expect(Quellen.tag("2005-13-08") == nil && Quellen.tag(nil) == nil)
@@ -307,7 +283,7 @@ func ohneGewaehltesKommtEinHinweis(_ wahl: Motivwahl, _ text: String) async thro
 }
 
 /// Echte Abfragen, nur mit LIVE=<Ordner>; die Bilder landen dort zum Ansehen.
-@Test(arguments: [Herkunft.unsplash, .immich])
+@Test(arguments: Fassung.mitUnsplash ? [Herkunft.unsplash, .immich] : [.immich])
 func echteQuelle(_ q: Herkunft) async throws {
     guard let ordner = ProcessInfo.processInfo.environment["LIVE"] else { return }
     let ziel = URL(fileURLWithPath: ordner)
@@ -316,7 +292,11 @@ func echteQuelle(_ q: Herkunft) async throws {
     for motiv in q == .immich ? ["Sonnenaufgang am Meer", "Verschneite Kirche", "Feuer", "Feuer", "Steinkreuz", "Steinkreuz", "Wind im Gras", "Wind im Gras", "Sommerwiese", "Sternenhimmel", "Winterwald", "Kornfeld"] : ["Sternenhimmel"] {
         let beginn = Date()
         do {
+            #if UNSPLASH
             let b = q == .immich ? try await quellen.vonImmich(motiv, a)[0] : try await quellen.vonUnsplash(motiv, a)[0]
+            #else
+            let b = try await quellen.vonImmich(motiv, a)[0]
+            #endif
             let (w, h) = try #require(Pruefung.masse(b.datei))
             #expect(w > h && w >= 2560)
             a.meiden.insert(b.id)
@@ -407,20 +387,6 @@ func echtePersonen(_ zusammen: Bool) async throws {
     let e = try JSONDecoder().decode(Einstellungen.self, from: Data(#"{"sammlungen":"https://unsplash.com/collections/1234/meer, abcD"}"#.utf8))
     #expect(e.sammlungen.map(\.id) == ["1234", "abcD"])
     #expect(try JSONDecoder().decode(Einstellungen.self, from: Data(#"{"sammlungen":""}"#.utf8)).sammlungen.isEmpty)
-}
-
-@Test func sammlungenFragenNurUnsplash() {
-    var e = Einstellungen(); e.motivwahl = .sammlungen; e.gemerkte = true
-    var aus = Sammlung(id: "2", name: "B"); aus.an = false
-    e.sammlungen = [Sammlung(id: "1", name: "A"), aus, Sammlung(id: "3", name: "C")]
-    #expect(Quellen.aktive(e) == [.unsplash])
-    var a = Auswahl(einstellungen: e, heute: Kirchenjahr.heute(), systemDunkel: false, bildschirmbreite: 3840, meiden: [], gemerktOrdner: URL(fileURLWithPath: "/tmp"))
-    // Unsplash erlaubt Sammlung und Suchwort nicht in einer Abfrage.
-    #expect(Quellen.frage("", a)["collections"] == "1,3" && Quellen.frage("", a)["query"] == nil)
-    a.einstellungen.motivwahl = .kirchenjahr
-    #expect(Quellen.frage("Wüste", a)["query"] == "desert landscape" && Quellen.frage("Wüste", a)["collections"] == nil)
-    e.sammlungen = [aus]
-    #expect(Quellen.aktive(e).isEmpty)
 }
 
 @Test(arguments: 1...9)
@@ -540,7 +506,8 @@ func rasterFuelltDieFlaeche(_ n: Int) {
 @Test func jederMotivnameHatEinenEnglischenText() throws {
     let datei = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources/en.lproj/Localizable.strings")
     let texte = try #require(try PropertyListSerialization.propertyList(from: Data(contentsOf: datei), format: nil) as? [String: String])
-    #expect(Set(Kirchenjahr.englisch.keys).subtracting(texte.keys) == [])
+    let motive = Set(Zeit.allCases.flatMap(\.motive) + (0..<366).flatMap { Kirchenjahr.heute(tag(2027, 1, 1 + $0)).festmotive })
+    #expect(motive.count > 20 && motive.subtracting(texte.keys) == [])
 }
 
 @Test func ordnerZugriffBleibtErhaltenUndAlteStaendeLesbar() throws {
@@ -551,11 +518,27 @@ func rasterFuelltDieFlaeche(_ n: Int) {
     #expect(neu.ordnerZugriff == Data([1, 2, 3]))
 }
 
-@Test func profilBleibtImVerlaufUndFehltInAltenStaenden() throws {
-    let alt = Data(#"{"id":"x","herkunft":"unsplash","datei":"file:///tmp/x.jpg","titel":"Ada","zeile":"Unsplash"}"#.utf8)
-    var b = try JSONDecoder().decode(Bild.self, from: alt)
-    #expect(b.profil == nil)
-    b.profil = Quellen.mitHerkunft(URL(string: "https://unsplash.com/@ada")!)
-    let neu = try JSONDecoder().decode(Bild.self, from: JSONEncoder().encode(b))
-    #expect(neu.profil?.absoluteString == "https://unsplash.com/@ada?utm_source=immich-wall&utm_medium=referral")
+#if !UNSPLASH
+@Test func ohneUnsplashBleibtNichtsDavonWaehlbar() throws {
+    #expect(!Motivwahl.waehlbar.contains(.sammlungen) && Motivwahl.waehlbar.count == Motivwahl.allCases.count - 1)
+    var e = Einstellungen(); e.immich = false
+    #expect(Quellen.aktive(e).isEmpty)
+    e.motivwahl = .sammlungen; e.sammlungen = [Sammlung(id: "1", name: "A")]
+    #expect(Quellen.aktive(e).isEmpty)
+    #expect(try JSONDecoder().decode(Einstellungen.self, from: JSONEncoder().encode(e)).motivwahl == .zufall)
+    #expect(Einstellungen.neu(immich: false).motivwahl == .zufall)
+}
+
+@Test func ohneUnsplashWirdSeinSchluesselNichtGesichert() throws {
+    let datei = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".env")
+    defer { try? FileManager.default.removeItem(at: datei) }
+    try Zugang(immichURL: URL(string: "https://foto.example"), immichSchluessel: "a", unsplashSchluessel: "xyz").sichern(datei)
+    #expect(try !String(contentsOf: datei, encoding: .utf8).contains("xyz"))
+}
+#endif
+
+@Test func bilderVonUnsplashBleibenImVerlaufLesbar() throws {
+    let alt = Data(#"{"id":"x","herkunft":"gemerkt","ursprung":"unsplash","datei":"file:///tmp/x.jpg","titel":"Ada","zeile":"Unsplash","profil":"https://example.org/ada"}"#.utf8)
+    let b = try JSONDecoder().decode(Bild.self, from: alt)
+    #expect(b.ursprung == .unsplash && b.profil?.absoluteString == "https://example.org/ada")
 }

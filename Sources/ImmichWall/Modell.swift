@@ -572,7 +572,9 @@ final class Modell: ObservableObject {
     func zugangSichern(_ neu: Zugang) async throws {
         let probe = Quellen(zugang: neu, ablage: ablage)
         if neu.hatImmich, neu.immichURL != zugang.immichURL || neu.immichSchluessel != zugang.immichSchluessel { try await probe.immichPruefen() }
+        #if UNSPLASH
         if neu.hatUnsplash, neu.unsplashSchluessel != zugang.unsplashSchluessel { try await probe.unsplashPruefen() }
+        #endif
         try neu.sichern()
         zugang = neu
         quellen = probe
@@ -582,12 +584,14 @@ final class Modell: ObservableObject {
         nachsehen()
     }
 
+    #if UNSPLASH
     func sammlungenSuchen(_ text: String) async throws -> [UnsplashSammlung] { try await quellen.sammlungenSuchen(text) }
     func bilderSuchen(_ text: String) async throws -> [UnsplashProbe] { try await quellen.bilderSuchen(text) }
     func probebild(_ url: URL) async -> NSImage? {
         guard let d = try? await quellen.vorschau(url), let c = Pruefung.bild(d, kante: 400) else { return nil }
         return NSImage(cgImage: c, size: .zero)
     }
+    #endif
 
     func albenLaden() {
         guard alben.isEmpty else { return }

@@ -37,7 +37,12 @@ public struct Zugang: Equatable, Sendable {
 
     public func sichern(_ url: URL = datei) throws {
         let fm = FileManager.default
-        let zeilen = [("IMMICH_URL", immichURL?.absoluteString), ("IMMICH_API_KEY", immichSchluessel), ("UNSPLASH_ACCESS_KEY", unsplashSchluessel)].compactMap { k, w in w.map { "\(k)=\($0)\n" } }
+        #if UNSPLASH
+        let privat = [("UNSPLASH_ACCESS_KEY", unsplashSchluessel)]
+        #else
+        let privat: [(String, String?)] = []
+        #endif
+        let zeilen = ([("IMMICH_URL", immichURL?.absoluteString), ("IMMICH_API_KEY", immichSchluessel)] + privat).compactMap { k, w in w.map { "\(k)=\($0)\n" } }
         if fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
         guard !zeilen.isEmpty else { return }
         try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -60,6 +65,11 @@ public struct Zugang: Equatable, Sendable {
             werte[zeile[..<gleich].trimmingCharacters(in: .whitespaces)] = wert
         }
         func w(_ k: String) -> String? { werte[k].flatMap { $0.isEmpty ? nil : $0 } }
-        return Zugang(immichURL: w("IMMICH_URL").flatMap(URL.init), immichSchluessel: w("IMMICH_API_KEY"), unsplashSchluessel: w("UNSPLASH_ACCESS_KEY"))
+        #if UNSPLASH
+        let unsplash = w("UNSPLASH_ACCESS_KEY")
+        #else
+        let unsplash: String? = nil
+        #endif
+        return Zugang(immichURL: w("IMMICH_URL").flatMap(URL.init), immichSchluessel: w("IMMICH_API_KEY"), unsplashSchluessel: unsplash)
     }
 }

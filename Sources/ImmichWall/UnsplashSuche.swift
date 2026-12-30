@@ -1,3 +1,4 @@
+#if UNSPLASH
 import SwiftUI
 import ImmichWallKern
 
@@ -118,3 +119,4 @@ private struct Probebild: View {
             .task(id: url) { if let url { bild = await modell.probebild(url) } }
     }
 }
+#endif

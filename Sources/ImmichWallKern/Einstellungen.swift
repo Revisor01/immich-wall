@@ -7,12 +7,18 @@ public enum Motivwahl: String, Codable, CaseIterable, Sendable {
         case .kirchenjahr: String(localized: "Kirchenjahr")
         case .eigene: String(localized: "Eigene Schlagwörter")
         case .beides: String(localized: "Beides im Wechsel")
+        #if UNSPLASH
         case .sammlungen: String(localized: "Sammlungen bei Unsplash")
+        #else
+        case .sammlungen: ""
+        #endif
         case .personen: String(localized: "Personen")
         case .alben: String(localized: "Alben")
         case .zufall: String(localized: "Zufall aus der ganzen Mediathek")
         }
     }
+
+    public static var waehlbar: [Motivwahl] { allCases.filter { Fassung.mitUnsplash || $0 != .sammlungen } }
 
     public var istMotiv: Bool { nutztKirchenjahr || self == .eigene }
     public var nutztKirchenjahr: Bool { self == .kirchenjahr || self == .beides }
@@ -227,7 +233,7 @@ public struct Beschriftung: Codable, Equatable, Sendable {
         var a: Angaben
         switch b.ursprung ?? b.herkunft {
         case .unsplash:
-            guard unsplash else { return nil }
+            guard unsplash, Fassung.mitUnsplash else { return nil }
             a = Angaben(album: b.motiv ?? b.titel, tag: nil, ort: b.motiv == nil ? nil : String(localized: "Foto: \(b.titel)"))
         default:
             guard let vorhanden = b.angaben else { return nil }
@@ -325,7 +331,7 @@ public struct Einstellungen: Codable, Equatable, Sendable {
     /// Erster Start: mit Immich quer durch die Mediathek, sonst nach Schlagwörtern bei Unsplash.
     public static func neu(immich: Bool) -> Einstellungen {
         var e = Einstellungen()
-        e.motivwahl = immich ? .zufall : .eigene
+        e.motivwahl = immich || !Fassung.mitUnsplash ? .zufall : .eigene
         e.menschen = .egal
         return e
     }
@@ -356,6 +362,7 @@ public struct Einstellungen: Codable, Equatable, Sendable {
         // Alben und Personen waren zuerst Filter neben dem Motiv.
         if (try? alt?.decode(Bool.self, forKey: .albumNachMotiv)) == false, !alben.isEmpty { motivwahl = .alben }
         if (try? c.decode(String.self, forKey: .menschen)) == "bestimmte", !personen.isEmpty { motivwahl = .personen }
+        if !Motivwahl.waehlbar.contains(motivwahl) { motivwahl = .zufall }
     }
 
     private enum Frueher: String, CodingKey { case ohneMenschen, albumNachMotiv }
