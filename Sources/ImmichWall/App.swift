@@ -65,8 +65,8 @@ final class Start: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Eigenes Fenster: die Settings-Szene kommt bei Menüleisten-Apps nicht zuverlässig nach vorn.
     func einstellungen() {
         if fenster == nil {
-            let c = NSHostingController(rootView: EinstellungenAnsicht(modell: modell))
-            c.sceneBridgingOptions = [.title, .toolbars]
+            let c = NSHostingController(rootView: EinstellungenAnsicht(titel: { [weak self] in self?.fenster?.title = $0 }, modell: modell))
+            c.sceneBridgingOptions = [.toolbars]
             let f = NSWindow(contentViewController: c)
             f.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             f.toolbarStyle = .unified

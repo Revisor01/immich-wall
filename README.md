@@ -95,11 +95,11 @@ The app is free and complete. If you like it, you can leave a tip through
 Immich Wall is licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
 Photos in the screenshots, via Unsplash:
-[JP Desvigne](https://unsplash.com/photos/mSMPgg0n5wI),
-[Bart Jaillet](https://unsplash.com/photos/JE9_qFVTP0w),
-[John Towner](https://unsplash.com/photos/prd5CXMsD68),
-[Dave Hoefler](https://unsplash.com/photos/V5-qj1_N8CE),
-[Matthew Sichkaruk](https://unsplash.com/photos/l1G2uky9aTA).
+[Pascal Debrunner](https://unsplash.com/photos/-4iFZizAAZ8),
+[Joel & Jasmin Førestbird](https://unsplash.com/photos/efuwb5eBDrI),
+[Nathan Anderson](https://unsplash.com/photos/L95xDkSSuWw),
+[Sarah Mason](https://unsplash.com/photos/cUY7u2Fskk4),
+[Elly M](https://unsplash.com/photos/vUAM9eylU0g).
 
 ## Contact
 

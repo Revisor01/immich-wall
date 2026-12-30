@@ -2,6 +2,7 @@ import SwiftUI
 import ImmichWallKern
 
 struct EinstellungenAnsicht: View {
+    var titel: (String) -> Void = { _ in }
     @ObservedObject var modell: Modell
     @State private var albenOffen = false
     @State private var personenOffen = false
@@ -64,6 +65,8 @@ struct EinstellungenAnsicht: View {
                 .id(bereich)
             }
             .navigationTitle(bereich.name)
+            // Beim ersten Öffnen reicht SwiftUI den Titel nicht immer an das Fenster weiter.
+            .task(id: bereich) { titel(bereich.name) }
         }
         .frame(minWidth: 720, minHeight: 440)
         .sheet(isPresented: $zugangOffen) { ZugangAnsicht(modell: modell) }
