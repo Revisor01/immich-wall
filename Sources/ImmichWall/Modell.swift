@@ -587,6 +587,13 @@ final class Modell: ObservableObject {
         Task { do { alben = try await quellen.alben() } catch { albenMeldung = error.localizedDescription } }
     }
 
+    func gewaehlteGesichterLaden() async {
+        for p in einstellungen.personen where gesichter[p.id] == nil {
+            guard !Task.isCancelled else { return }
+            if let d = try? await quellen.gesicht(p.id), let c = Pruefung.bild(d, kante: 96) { gesichter[p.id] = NSImage(cgImage: c, size: .zero) }
+        }
+    }
+
     func personenLaden() {
         guard personen == nil else { return }
         personenMeldung = nil

@@ -53,6 +53,7 @@
 "August" = "August";
 "Aus deinem Album" = "From your album";
 "Aus" = "Off";
+"Aussehen" = "Appearance";
 "Auswahl leeren" = "Clear selection";
 "Auswahl" = "Selection";
 "Auswählen" = "Choose";
@@ -61,7 +62,7 @@
 "Bei der Anmeldung starten" = "Launch at login";
 "Beides im Wechsel" = "Alternate between both";
 "Beides" = "Both";
-"Beschriftung auf dem Schreibtisch" = "Desktop caption";
+"Beschriftung" = "Caption";
 "Bewegung im Bild" = "Motion";
 "Bild %lld im Raster" = "Image %lld in the grid";
 "Bild bleibt" = "Image stays";
@@ -69,6 +70,7 @@
 "Bild merken, auch als Favorit in Immich" = "Save image, also as a favorite in Immich";
 "Bilder im Raster" = "Images in the grid";
 "Bilder nach" = "Choose images by";
+"Bilder" = "Images";
 "Bildschirm %lld" = "Display %lld";
 "Bildschirm" = "Display";
 "Brot" = "Bread";
@@ -90,8 +92,8 @@
 "Die Adresse von Immich ist unvollständig." = "The Immich address is incomplete.";
 "Die Erkennung kann einzelne Personen übersehen." = "Detection may miss some people.";
 "Die Zugangsdaten ließen sich nicht speichern." = "The credentials couldn’t be saved.";
-"Diese Auswahl kommt immer aus Immich. Die anderen Quellen ruhen so lange." = "This selection always comes from Immich. The other sources are paused.";
-"Diese Auswahl kommt immer von Unsplash. Die anderen Quellen ruhen so lange." = "This selection always comes from Unsplash. The other sources are paused.";
+"Diese Bilder kommen direkt aus Immich." = "These images come straight from Immich.";
+"Diese Bilder kommen direkt von Unsplash." = "These images come straight from Unsplash.";
 "Diesen Stil selbst umbauen" = "Make this style your own";
 "Dieses Bild nie wieder zeigen" = "Never show this image again";
 "Drehung" = "Rotation";
@@ -162,7 +164,7 @@
 "Im gewählten Ordner liegen keine Bilder." = "The selected folder contains no images.";
 "Immich Wall auf GitHub" = "Immich Wall on GitHub";
 "Immich Wall ist ein eigenständiges Projekt und gehört weder zu Immich noch zu Unsplash." = "Immich Wall is an independent project and is not affiliated with Immich or Unsplash.";
-"Immich Wall v%@" = "Immich Wall v%@";
+"Immich Wall" = "Immich Wall";
 "Immich Wall, Bild wird geladen" = "Immich Wall, loading image";
 "Immich Wall, Pause" = "Immich Wall, paused";
 "Immich Wall, nächstes Bild in %@" = "Immich Wall, next image in %@";
@@ -219,6 +221,7 @@
 "Noch kein Bild" = "No image yet";
 "Noch keine gemerkt" = "None saved yet";
 "Noch keins gewählt" = "None selected yet";
+"Noch nicht verbunden" = "Not connected yet";
 "Noch niemand gewählt" = "Nobody selected yet";
 "Noch niemand mit Namen" = "Nobody named yet";
 "Nordsee" = "North Sea";
@@ -258,6 +261,7 @@
 "Position" = "Position";
 "Prüfen und sichern" = "Check and save";
 "Quellen" = "Sources";
+"Quelltext und Hilfe" = "Source code and help";
 "Querformat" = "Landscape";
 "Reformationstag" = "Reformation Day";
 "Ruht gerade, weil der Mac im Akkubetrieb läuft." = "Resting because the Mac is on battery.";
@@ -283,6 +287,7 @@
 "Schnitt" = "Weight";
 "Schon belegt" = "Already in use";
 "Schreibmaschine" = "Typewriter";
+"Schreibtisch" = "Desktop";
 "Schrift" = "Font";
 "Schriften, Farben, Inhalt" = "Fonts, colors, content";
 "Schriftfarbe" = "Text color";
@@ -312,6 +317,7 @@
 "Untere Zeile" = "Bottom line";
 "Verbinde Immich oder Unsplash, dann kommt das erste Bild." = "Connect Immich or Unsplash to get your first image.";
 "Verschneite Kirche" = "Church in snow";
+"Version %@" = "Version %@";
 "Vogelflug" = "Birds in flight";
 "Volkstrauertag" = "National Day of Mourning";
 "Vorheriges Bild" = "Previous image";

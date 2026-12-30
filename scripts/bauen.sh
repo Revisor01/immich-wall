@@ -33,10 +33,23 @@ schluessel() {
 }
 abdruck() { openssl x509 -in "$t/$1.pem" -noout -fingerprint -sha1 | sed 's/.*=//; s/://g'; }
 
+beglaubigt=
+signieren() {
+  if [ -f "${SIGNATUR:-}/developer-id.cer" ]; then
+    beglaubigt=1; schluessel developer-id
+    codesign --force --options runtime --timestamp --keychain "$bund" --sign "$(abdruck developer-id)" --entitlements "$rechte" "$app"
+  else
+    codesign --force --sign - --entitlements "$rechte" "$app"
+  fi
+  codesign --verify --strict "$app"
+}
+
 case "$ziel" in
 paket)
   schluessel app installer
   cp "$SIGNATUR/immich-wall.provisionprofile" "$app/Contents/embedded.provisionprofile"
+  # Apple lehnt Pakete ab, deren Dateien nur root lesen darf.
+  chmod -R a+rX "$app"
   xattr -cr "$app"
   cp "$rechte" "$t/rechte.plist"
   security cms -D -i "$SIGNATUR/immich-wall.provisionprofile" > "$t/profil.plist"
@@ -48,14 +61,8 @@ paket)
   productbuild --component "$app" /Applications --keychain "$bund" --sign "$(abdruck installer)" "build/Immich-Wall-$version-$(plutil -extract CFBundleVersion raw Resources/Info.plist).pkg"
   ;;
 dmg)
-  dmg="build/Immich-Wall-$version.dmg"; beglaubigt=
-  if [ -f "${SIGNATUR:-}/developer-id.cer" ]; then
-    beglaubigt=1; schluessel developer-id
-    codesign --force --options runtime --timestamp --keychain "$bund" --sign "$(abdruck developer-id)" --entitlements "$rechte" "$app"
-  else
-    codesign --force --sign - --entitlements "$rechte" "$app"
-  fi
-  codesign --verify --strict "$app"
+  dmg="build/Immich-Wall-$version.dmg"
+  signieren
   hdiutil create -quiet -size 40m -fs HFS+ -volname "Immich Wall" "$t/roh.dmg"
   mkdir "$t/abbild"; hdiutil attach -quiet -nobrowse -mountpoint "$t/abbild" "$t/roh.dmg"
   ditto "$app" "$t/abbild/Immich Wall.app"; ln -s /Applications "$t/abbild/Applications"
@@ -70,7 +77,7 @@ dmg)
   shasum -a 256 "$dmg"
   ;;
 *)
-  codesign --force --sign - --entitlements "$rechte" "$app"
+  signieren
   if [ "$ziel" = installieren ]; then rm -rf "/Applications/Immich Wall.app"; cp -R "$app" /Applications/; fi
   ;;
 esac

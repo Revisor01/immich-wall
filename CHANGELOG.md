@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased] - 1.1.0
+
+### Geändert
+
+- Einstellungen in fünf Bereiche geordnet, das Fenster ist schmaler und zeigt nur, was zusammengehört.
+- Die Vorschau der Beschriftung bleibt beim Einstellen immer sichtbar.
+- Gewählte Personen erscheinen mit ihrem Gesicht.
+- Ruhigeres Menü: „Vorheriges Bild“ steht links von „Nächstes Bild“, ein gemerktes Bild hat ein farbiges Herz.
+
 ## [1.0.0] - 2026-12-30
 
 ### Hinzugefügt
