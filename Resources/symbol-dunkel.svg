@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="grund" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F3778"/><stop offset="1" stop-color="#151A3E"/></linearGradient>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCEBFF"/><stop offset="1" stop-color="#FFF4E0"/></linearGradient>
+    <clipPath id="schirm"><rect x="206" y="254" width="612" height="420" rx="34"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#grund)"/>
+  <path fill="#FFFFFF" d="M446 690 H578 L596 786 H428 Z"/>
+  <rect x="352" y="776" width="320" height="36" rx="18" fill="#FFFFFF"/>
+  <rect x="174" y="222" width="676" height="484" rx="64" fill="#FFFFFF"/>
+  <g clip-path="url(#schirm)">
+    <rect x="206" y="254" width="612" height="420" fill="url(#himmel)"/>
+    <circle cx="560" cy="404" r="82" fill="#FFB400"/>
+    <path fill="#ED79B5" d="M206 452 C276 372 372 356 452 420 S600 520 818 372 V674 H206 Z"/>
+    <path fill="#FA2921" d="M206 548 C306 470 420 470 520 520 S720 552 818 470 V674 H206 Z"/>
+    <path fill="#1E83F7" d="M206 566 C300 540 400 566 500 600 S716 620 818 562 V674 H206 Z"/>
+    <path fill="#18C249" d="M206 674 V610 C330 606 420 640 540 674 Z"/>
+  </g>
+</svg>
