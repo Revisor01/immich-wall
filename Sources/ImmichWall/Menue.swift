@@ -32,7 +32,11 @@ struct Menue: View {
                     Text(m).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 if modell.eingerichtet { knoepfe } else {
+                    #if UNSPLASH
                     Text("Verbinde Immich oder Unsplash, dann kommt das erste Bild.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    #else
+                    Text("Verbinde Immich, dann kommt das erste Bild.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    #endif
                     Button("Einrichten", action: einstellungenZeigen).buttonStyle(.borderedProminent).controlSize(.large)
                 }
                 fuss

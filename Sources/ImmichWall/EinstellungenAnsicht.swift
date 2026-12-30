@@ -7,7 +7,9 @@ struct EinstellungenAnsicht: View {
     @State private var personenOffen = false
     @State private var stylingOffen = false
     @State private var zugangOffen = false
+    #if UNSPLASH
     @State private var sucheOffen = false
+    #endif
 
     private enum Bereich: CaseIterable {
         case bilder, anordnung, wechsel, beschriftung, allgemein, ueber
@@ -65,7 +67,9 @@ struct EinstellungenAnsicht: View {
         }
         .frame(minWidth: 720, minHeight: 440)
         .sheet(isPresented: $zugangOffen) { ZugangAnsicht(modell: modell) }
+        #if UNSPLASH
         .sheet(isPresented: $sucheOffen) { UnsplashSuche(modell: modell) }
+        #endif
         .onAppear { if !modell.eingerichtet { zugangOffen = true } }
         .sheet(isPresented: $albenOffen) { AlbenAuswahl(modell: modell) }
         .sheet(isPresented: $personenOffen) { PersonenAuswahl(modell: modell) }
@@ -78,7 +82,11 @@ struct EinstellungenAnsicht: View {
                 Button("Einrichten") { zugangOffen = true }.buttonStyle(.borderedProminent)
             } label: {
                 Text("Noch nicht verbunden")
+                #if UNSPLASH
                 Text("Verbinde Immich oder Unsplash, dann kommt das erste Bild.")
+                #else
+                Text("Verbinde Immich, dann kommt das erste Bild.")
+                #endif
             }
         }
     }
@@ -102,13 +110,23 @@ struct EinstellungenAnsicht: View {
             .frame(maxWidth: .infinity).padding(.vertical, 8)
         }
         Section {
+            #if UNSPLASH
             Text("Deine Fotos kommen von deinem Server mit Immich, der freien Fotoverwaltung zum Selbstbetreiben. Weitere Bilder stammen von den Fotografinnen und Fotografen bei Unsplash.")
+            #else
+            Text("Deine Fotos kommen von deinem Server mit Immich, der freien Fotoverwaltung zum Selbstbetreiben.")
+            #endif
             LabeledContent("Immich") { Link("immich.app", destination: URL(string: "https://immich.app")!) }
+            #if UNSPLASH
             LabeledContent("Unsplash") { Link("unsplash.com", destination: Quellen.mitHerkunft(URL(string: "https://unsplash.com")!)) }
+            #endif
             LabeledContent("Quelltext und Hilfe") { Link("Immich Wall auf GitHub", destination: URL(string: "https://github.com/Revisor01/immich-wall")!) }
         } footer: {
             VStack(spacing: 14) {
+                #if UNSPLASH
                 Text("Immich Wall ist ein eigenständiges Projekt und gehört weder zu Immich noch zu Unsplash.").multilineTextAlignment(.center)
+                #else
+                Text("Immich Wall ist ein eigenständiges Projekt und gehört nicht zu Immich.").multilineTextAlignment(.center)
+                #endif
                 fuss
             }
             .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 8)
@@ -117,7 +135,7 @@ struct EinstellungenAnsicht: View {
 
     private var motive: some View {
         Section {
-            Picker("Bilder nach", selection: $modell.einstellungen.motivwahl) { ForEach(Motivwahl.allCases, id: \.self) { Text($0.name) } }
+            Picker("Bilder nach", selection: $modell.einstellungen.motivwahl) { ForEach(Motivwahl.waehlbar, id: \.self) { Text($0.name) } }
             if modell.einstellungen.nachPersonen {
                 LabeledContent("Personen") {
                     gesichter
@@ -136,11 +154,15 @@ struct EinstellungenAnsicht: View {
                     Button("Auswählen") { albenOffen = true }
                 }
             } else if modell.einstellungen.motivwahl == .sammlungen {
+                #if UNSPLASH
                 sammlungen
+                #endif
             } else if modell.einstellungen.motivwahl.istMotiv {
                 if modell.einstellungen.motivwahl != .kirchenjahr {
                     WortFeld(titel: "Eigene Schlagwörter", woerter: $modell.einstellungen.eigeneWoerter, leer: "Nordsee, Nebel, Leuchtturm")
+                    #if UNSPLASH
                     LabeledContent("Schlagwörter ausprobieren") { Button("Bei Unsplash suchen") { sucheOffen = true }.disabled(!modell.zugang.hatUnsplash) }
+                    #endif
                 }
                 if modell.einstellungen.motivwahl != .eigene {
                     Toggle("Eigene Motive an Feiertagen", isOn: $modell.einstellungen.feiertage)
@@ -160,7 +182,12 @@ struct EinstellungenAnsicht: View {
             }
         } header: { Text("Auswahl") } footer: {
             if !modell.einstellungen.motivwahl.istMotiv {
-                Text(modell.einstellungen.motivwahl == .sammlungen ? "Diese Bilder kommen direkt von Unsplash." : "Diese Bilder kommen direkt aus Immich.").font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                #if UNSPLASH
+                let herkunft: LocalizedStringKey = modell.einstellungen.motivwahl == .sammlungen ? "Diese Bilder kommen direkt von Unsplash." : "Diese Bilder kommen direkt aus Immich."
+                #else
+                let herkunft: LocalizedStringKey = "Diese Bilder kommen direkt aus Immich."
+                #endif
+                Text(herkunft).font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -179,6 +206,7 @@ struct EinstellungenAnsicht: View {
         .task(id: modell.einstellungen.personen.map(\.id)) { await modell.gewaehlteGesichterLaden() }
     }
 
+    #if UNSPLASH
     @ViewBuilder private var sammlungen: some View {
         ForEach($modell.einstellungen.sammlungen) { $s in
             HStack {
@@ -194,6 +222,7 @@ struct EinstellungenAnsicht: View {
             Button("Bei Unsplash suchen") { sucheOffen = true }.disabled(!modell.zugang.hatUnsplash)
         }
     }
+    #endif
 
     private var zugaenge: some View {
         Section("Zugänge") {
@@ -201,10 +230,12 @@ struct EinstellungenAnsicht: View {
                 if modell.zugang.hatImmich { Text(modell.zugang.immichURL?.host() ?? "").lineLimit(1).truncationMode(.middle) }
                 Button(modell.zugang.hatImmich ? "Ändern" : "Adresse und Schlüssel eintragen") { zugangOffen = true }
             }
+            #if UNSPLASH
             LabeledContent("Unsplash") {
                 if modell.zugang.hatUnsplash { Text("Schlüssel eingetragen") }
                 Button(modell.zugang.hatUnsplash ? "Ändern" : "Schlüssel eintragen") { zugangOffen = true }
             }
+            #endif
         }
     }
 
@@ -219,10 +250,12 @@ struct EinstellungenAnsicht: View {
             }
         }
         Toggle("Gemerkte Bilder", isOn: $modell.einstellungen.gemerkte)
+        #if UNSPLASH
         Toggle("Unsplash", isOn: $modell.einstellungen.unsplash).disabled(!modell.zugang.hatUnsplash)
         if modell.einstellungen.unsplash {
             Toggle("Nur, wenn die anderen nichts Passendes haben", isOn: $modell.einstellungen.unsplashNurErsatz)
         }
+        #endif
         if Quellen.aktive(modell.einstellungen).isEmpty { Text("Schalte mindestens eine Quelle ein, sonst bleibt das Bild stehen.").foregroundStyle(.secondary) }
         }
     }
@@ -264,7 +297,9 @@ struct EinstellungenAnsicht: View {
                     }
                 } label: {
                     Text("Alle")
+                    #if UNSPLASH
                     if modell.einstellungen.eigenerAbstand < 300, Quellen.aktive(modell.einstellungen).contains(.unsplash) { Text("Unsplash begrenzt die Abfragen je Stunde.") }
+                    #endif
                 }
             }
             if modell.einstellungen.takt != .vonHand { Toggle("Countdown in der Menüleiste", isOn: $modell.einstellungen.countdown) }
@@ -322,7 +357,9 @@ struct EinstellungenAnsicht: View {
                 Toggle("Album", isOn: $modell.einstellungen.beschriftung.album)
                 Toggle("Aufnahmedatum", isOn: $modell.einstellungen.beschriftung.datum)
                 Toggle("Ort", isOn: $modell.einstellungen.beschriftung.ort)
+                #if UNSPLASH
                 Toggle("Motiv und Name bei Unsplash", isOn: $modell.einstellungen.beschriftung.unsplash)
+                #endif
             }
         }
     }

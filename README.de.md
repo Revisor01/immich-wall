@@ -6,7 +6,7 @@
 
 <p align="center">
   Deine Fotos aus <a href="https://immich.app">Immich</a> als Hintergrundbild auf dem Mac —<br>
-  eine kleine App in der Menüleiste, die auch nur mit Unsplash läuft.
+  eine kleine App in der Menüleiste.
 </p>
 
 <p align="center">
@@ -17,15 +17,15 @@
   <img src="docs/desktop.jpg" alt="Schreibtisch mit fünf Fotos im Raster und geöffnetem Menü" width="100%">
 </p>
 
-> Inoffiziell. Immich Wall ist ein eigenständiges Projekt und gehört weder zu
-> Immich noch zu Unsplash.
+> Inoffiziell. Immich Wall ist ein eigenständiges Projekt und gehört nicht
+> zu Immich.
 
 ## Funktionen
 
 - **Auswahl** — bestimmte Personen, gewählte Alben, Zufall aus der ganzen
   Mediathek oder Motive und Schlagwörter über die Suche von Immich
-- **Unsplash** — Sammlungen und Schlagwörter in der App suchen und merken, als
-  Ersatz für Immich oder ganz allein
+- **Eigener Ordner** — Bilder aus einem Ordner auf dem Mac und gemerkte Bilder
+  mischen sich auf Wunsch dazu
 - **Raster** — bis zu neun Fotos je Bildschirm, mit möglichst wenig Beschnitt
 - **Mehrere Bildschirme** — überall das gleiche Bild, auf jedem ein anderes
   oder eins über alle gestreckt
@@ -44,19 +44,17 @@ Ab macOS 15, auf Apple- und Intel-Macs.
 1. Das DMG aus dem [neuesten Release](https://github.com/Revisor01/immich-wall/releases/latest)
    laden und **Immich Wall** in den Ordner Programme ziehen.
 2. Öffnen. Beim ersten Start erscheinen die Einstellungen.
-3. Adresse und API-Schlüssel von Immich eintragen, einen Schlüssel von Unsplash
-   oder beides.
+3. Adresse und API-Schlüssel von Immich eintragen.
 
 | Dienst | Was du brauchst |
 |---|---|
 | Immich | Einen API-Schlüssel aus den Kontoeinstellungen mit `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read` und `face.read`, für Favoriten dazu `asset.update` |
-| Unsplash | Den Access Key einer kostenlosen [Unsplash-Anwendung](https://unsplash.com/oauth/applications), anfangs mit 50 Abfragen je Stunde |
 
 ## Datenschutz
 
-Die App spricht nur mit deinem Immich-Server und, wenn du es nutzt, mit
-Unsplash. Keine Auswertung, kein Konto, kein Dienst dazwischen. Die Schlüssel
-liegen in einer Datei auf deinem Mac, die nur dein Benutzer lesen kann.
+Die App spricht nur mit deinem Immich-Server. Keine Auswertung, kein Konto, kein
+Dienst dazwischen. Der Schlüssel liegt in einer Datei auf deinem Mac, die nur
+dein Benutzer lesen kann.
 Menschen erkennt die App auf dem Mac selbst.
 
 ## Selbst bauen

@@ -1,10 +1,15 @@
 #!/bin/bash
 # Baut „build/Immich Wall.app“; „installieren“ legt sie nach /Applications, „dmg“ macht das Abbild für GitHub, „paket“ das Paket für den Mac App Store.
 # SIGNATUR nennt den Ordner mit Zertifikaten (<name>.cer, <name>.key): app und installer samt immich-wall.provisionprofile für „paket“, developer-id für ein beglaubigtes „dmg“.
+# UNSPLASH=1 baut die private Fassung mit Unsplash; dessen Regeln erlauben keine veröffentlichten Hintergrundbild-Programme.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ziel=${1:-}
 arch=(); case "$ziel" in dmg|paket) arch=(--arch arm64 --arch x86_64);; esac
+if [ -n "${UNSPLASH:-}" ]; then
+  case "$ziel" in dmg|paket) echo "Die Fassung mit Unsplash wird nicht veröffentlicht." >&2; exit 1;; esac
+  arch=(--scratch-path .build/unsplash -Xswiftc -DUNSPLASH)
+fi
 swift build -c release --product ImmichWall ${arch[@]+"${arch[@]}"}
 bin=$(swift build -c release --show-bin-path ${arch[@]+"${arch[@]}"})
 app="build/Immich Wall.app"
@@ -12,8 +17,9 @@ rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/ImmichWall" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
 cp -R Resources/symbol-dunkel.icns Resources/container-migration.plist Resources/*.lproj "$app/Contents/Resources/"
+if [ -n "${UNSPLASH:-}" ]; then cat Resources/unsplash-en.strings >> "$app/Contents/Resources/en.lproj/Localizable.strings"; fi
 # Ohne eigene deutsche Datei fiele macOS auf Englisch zurück.
-sed -E 's/^("([^"\\]|\\.)*") = .*/\1 = \1;/' Resources/en.lproj/Localizable.strings > "$app/Contents/Resources/de.lproj/Localizable.strings"
+sed -E 's/^("([^"\\]|\\.)*") = .*/\1 = \1;/' "$app/Contents/Resources/en.lproj/Localizable.strings" > "$app/Contents/Resources/de.lproj/Localizable.strings"
 xattr -cr "$app"
 version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
 rechte=Resources/ImmichWall.entitlements

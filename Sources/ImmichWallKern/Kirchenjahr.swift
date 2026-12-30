@@ -151,20 +151,4 @@ public enum Kirchenjahr {
         if let f = feste.first(where: { $0.0 == tag }) { return Heute(titel: Sprache.wort(f.1), zeit: z, farbe: f.2, festmotive: f.3.map(Sprache.wort)) }
         return Heute(titel: z.name, zeit: z, farbe: z.farbe, festmotive: [])
     }
-
-    /// Unsplash findet auf Englisch deutlich mehr; eigene Wörter gehen unverändert hinaus.
-    static let englisch: [String: String] = [
-        "Kerzen im Dunkeln": "candles dark", "Winterwald": "winter forest snow", "Dämmerung": "dusk landscape",
-        "Sternenhimmel": "starry sky", "Verschneite Kirche": "snow church", "Morgenlicht im Nebel": "misty sunrise",
-        "Winterlandschaft": "winter landscape", "Schneeglöckchen": "snowdrops flower", "Kahler Baum im Nebel": "bare tree fog",
-        "Wüste": "desert landscape", "Steinkreuz": "stone cross landscape", "Frühlingsblüte": "spring blossom",
-        "Sonnenaufgang am Meer": "sunrise sea", "Feuer": "campfire flames dark", "Wind im Gras": "grass wind field",
-        "Vogelflug": "birds flying sky", "Kornfeld": "wheat field", "Sommerwiese": "green meadow summer",
-        "Leuchtturm an der Küste": "lighthouse coast", "Herbstwald": "autumn forest", "Feuerwerk": "fireworks night",
-        "Olivenbaum": "olive tree", "Palmen": "palm leaves", "Brot": "bread rustic", "Weintrauben": "grapes vine",
-        "Dunkle Wolken": "dark storm clouds", "Wolkenhimmel": "sky clouds", "Äpfel": "apples harvest",
-        "Alte Kirchentür": "old church door",
-    ]
-
-    public static func suchwort(_ motiv: String) -> String { englisch[motiv] ?? motiv }
 }

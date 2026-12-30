@@ -6,7 +6,7 @@
 
 <p align="center">
   Your <a href="https://immich.app">Immich</a> photos as your Mac wallpaper —<br>
-  a small menu bar app that also works with Unsplash alone.
+  a small app in the menu bar.
 </p>
 
 <p align="center">
@@ -24,14 +24,14 @@
 </p>
 
 > Unofficial. Immich Wall is an independent project and is not affiliated with
-> or endorsed by Immich or Unsplash.
+> or endorsed by Immich.
 
 ## Features
 
 - **Pick what you see** — certain people, selected albums, random photos from
   your whole library, or motifs and keywords through Immich's smart search
-- **Unsplash** — search collections and keywords in the app and keep the ones
-  you like, as a fallback for Immich or entirely on its own
+- **Your own folder** — images from a folder on your Mac and the ones you saved
+  can join in
 - **Grid** — up to nine photos per display, arranged so little gets cropped
 - **Multiple displays** — the same image everywhere, a different one on each,
   or one stretched across all
@@ -54,18 +54,16 @@ Requires macOS 15 or later, on Apple silicon or Intel.
 1. Download the DMG from the [latest release](https://github.com/Revisor01/immich-wall/releases/latest)
    and drag **Immich Wall** to your Applications folder.
 2. Open it. The settings appear on first launch.
-3. Enter your Immich address and an API key, an Unsplash access key, or both.
+3. Enter your Immich address and an API key.
 
 | Service | What you need |
 |---|---|
 | Immich | An API key from your account settings with `asset.read`, `asset.view`, `asset.download`, `album.read`, `person.read` and `face.read`, plus `asset.update` for favorites |
-| Unsplash | The access key of a free [Unsplash application](https://unsplash.com/oauth/applications), initially limited to 50 requests per hour |
 
 ## Privacy
 
-The app talks only to your Immich server and, if you use it, to Unsplash. No
-analytics, no accounts, no service in between. Your keys are stored in a file
-on your Mac that only your user can read. People detection runs on the Mac.
+The app talks only to your Immich server. No analytics, no accounts, no service
+in between. Your key is stored in a file on your Mac that only your user can read. People detection runs on the Mac.
 
 ## Build it yourself
 

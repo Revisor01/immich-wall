@@ -24,6 +24,7 @@ struct ZugangAnsicht: View {
                     }
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                 }
+                #if UNSPLASH
                 Section {
                     SecureField("Access Key", text: $unsplash)
                 } header: { Text("Unsplash") } footer: {
@@ -34,11 +35,16 @@ struct ZugangAnsicht: View {
                     }
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                 }
+                #endif
             }
             .formStyle(.grouped)
             HStack {
                 if let fehler { Text(fehler).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) } else {
+                    #if UNSPLASH
                     Text("Eins von beiden genügt. Die Daten bleiben auf diesem Mac.").foregroundStyle(.secondary)
+                    #else
+                    Text("Die Daten bleiben auf diesem Mac.").foregroundStyle(.secondary)
+                    #endif
                 }
                 Spacer()
                 if prueft { ProgressView().controlSize(.small) }
@@ -47,7 +53,7 @@ struct ZugangAnsicht: View {
             }
             .padding(16)
         }
-        .frame(width: 560, height: 430)
+        .frame(width: 560, height: Fassung.mitUnsplash ? 430 : 260)
         .onAppear {
             adresse = modell.zugang.immichURL?.absoluteString ?? ""
             immich = modell.zugang.immichSchluessel ?? ""
