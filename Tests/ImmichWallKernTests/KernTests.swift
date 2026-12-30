@@ -489,12 +489,13 @@ func rasterFuelltDieFlaeche(_ n: Int) {
     b.weitere = [Bild(id: "2", herkunft: .immich, datei: URL(fileURLWithPath: "/b.jpg"), titel: "B", zeile: "Immich")]
     #expect(try JSONDecoder().decode(Bild.self, from: JSONEncoder().encode(b)).weitere?.map(\.id) == ["2"])
     #expect(b.alsGemerkt(URL(fileURLWithPath: "/c.jpg")).weitere == nil)
-    var e = Einstellungen(); e.verteilung = .gestreckt; e.bewegung = .sanft; e.bewegungImAkku = true
+    var e = Einstellungen(); e.verteilung = .gestreckt; e.bewegung = .sanft; e.bewegungImAkku = true; e.ueberblenden = false
     #expect(try JSONDecoder().decode(Einstellungen.self, from: JSONEncoder().encode(e)) == e)
 }
 
 @Test func kuerzelSindVorbelegt() throws {
     func l(_ s: String) throws -> [String: Kuerzel] { try JSONDecoder().decode(Einstellungen.self, from: Data(s.utf8)).kuerzel }
+    #expect(try JSONDecoder().decode(Einstellungen.self, from: Data("{}".utf8)).ueberblenden)
     #expect(Einstellungen().kuerzel["weiter"]?.anzeige == "⌥⌘N")
     #expect(Set(Kuerzel.standard.values.map { "\($0.taste)-\($0.zusatz)" }).count == 4)
     #expect(try l(#"{"kuerzel":{}}"#) == Kuerzel.standard)

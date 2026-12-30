@@ -260,6 +260,7 @@ struct EinstellungenAnsicht: View {
                 }
             }
             if modell.einstellungen.takt != .vonHand { Toggle("Countdown in der Menüleiste", isOn: $modell.einstellungen.countdown) }
+            if modell.einstellungen.bewegung == .aus { Toggle("Weich überblenden", isOn: $modell.einstellungen.ueberblenden) }
             Picker("Bewegung im Bild", selection: $modell.einstellungen.bewegung) { ForEach(Bewegung.allCases, id: \.self) { Text($0.name) } }
             if modell.einstellungen.bewegung != .aus {
                 Toggle(isOn: $modell.einstellungen.bewegungImAkku) {

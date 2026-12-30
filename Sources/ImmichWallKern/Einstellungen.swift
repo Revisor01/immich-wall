@@ -314,6 +314,7 @@ public struct Einstellungen: Codable, Equatable, Sendable {
     public var verteilung: Verteilung = .gleich
     public var bewegung: Bewegung = .aus
     public var bewegungImAkku = false
+    public var ueberblenden = true
     public var beschriftung = Beschriftung()
     public var kuerzel = Kuerzel.standard
     /// Fehlt in älteren Ständen; danach heißt leer, dass jemand die Kürzel entfernt hat.
@@ -339,7 +340,7 @@ public struct Einstellungen: Codable, Equatable, Sendable {
         lies(.gemerkte, &gemerkte)
         lies(.ordnerAn, &ordnerAn); lies(.ordner, &ordner); lies(.ordnerZugriff, &ordnerZugriff); lies(.takt, &takt); lies(.helligkeit, &helligkeit)
         lies(.mindestbreite, &mindestbreite); lies(.alleSchreibtische, &alleSchreibtische); lies(.beschriftung, &beschriftung)
-        lies(.verteilung, &verteilung); lies(.bewegung, &bewegung); lies(.bewegungImAkku, &bewegungImAkku)
+        lies(.verteilung, &verteilung); lies(.bewegung, &bewegung); lies(.bewegungImAkku, &bewegungImAkku); lies(.ueberblenden, &ueberblenden)
         lies(.abstand, &abstand); lies(.abstandEinheit, &abstandEinheit); lies(.countdown, &countdown)
         lies(.raster, &raster); lies(.rasterFugen, &rasterFugen); lies(.sammlungen, &sammlungen)
         // Sammlungen standen zuerst als Text in einem Feld.

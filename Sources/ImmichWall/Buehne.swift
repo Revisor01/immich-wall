@@ -51,14 +51,7 @@ final class Buehne {
     }
 
     private func platz(_ s: NSScreen) -> Platz {
-        let f = NSWindow(contentRect: s.frame, styleMask: .borderless, backing: .buffered, defer: false)
-        f.isReleasedWhenClosed = false
-        f.isOpaque = false
-        f.backgroundColor = .clear
-        f.hasShadow = false
-        f.ignoresMouseEvents = true
-        f.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
-        f.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+        let f = NSWindow.schreibtisch(s.frame, ueber: 1)
         let v = NSView()
         v.layer = CALayer()
         v.wantsLayer = true

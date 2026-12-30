@@ -4,8 +4,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased] - 1.1.0
 
+### Hinzugefügt
+
+- Neue Bilder blenden weich über das alte, samt Beschriftung; in den Einstellungen abschaltbar.
+
 ### Geändert
 
+- Das Menü zeigt mit einem Pfeil auf sein Symbol.
 - Einstellungen in fünf Bereiche geordnet, das Fenster ist schmaler und zeigt nur, was zusammengehört.
 - Die Vorschau der Beschriftung bleibt beim Einstellen immer sichtbar.
 - Gewählte Personen erscheinen mit ihrem Gesicht.
