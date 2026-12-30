@@ -2,20 +2,6 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased] - 1.1.0
-
-### Hinzugefügt
-
-- Neue Bilder blenden weich über das alte, samt Beschriftung; in den Einstellungen abschaltbar.
-
-### Geändert
-
-- Das Menü zeigt mit einem Pfeil auf sein Symbol.
-- Einstellungen in Bereiche geordnet, das Fenster ist schmaler und zeigt nur, was zusammengehört.
-- Die Vorschau der Beschriftung bleibt beim Einstellen immer sichtbar.
-- Gewählte Personen erscheinen mit ihrem Gesicht.
-- Ruhigeres Menü: „Vorheriges Bild“ steht links von „Nächstes Bild“, ein gemerktes Bild hat ein farbiges Herz.
-
 ## [1.0.0] - 2026-12-30
 
 ### Hinzugefügt
@@ -26,6 +12,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Fotos aus Immich auf Wunsch ohne Menschen; bei mehreren Personen einzeln oder alle zusammen.
 - Hochformat, Querformat oder beides; Hochformate erscheinen ganz, vor weichem Hintergrund.
 - Bei mehreren Bildschirmen überall das gleiche Bild, auf jedem ein anderes oder eins über alle gestreckt.
+- Neue Bilder blenden weich über das alte, samt Beschriftung; abschaltbar.
 - Auf Wunsch langsame Bewegung im Bild, die im Akkubetrieb ruht.
 - Raster aus bis zu neun Bildern, einzeln merkbar und austauschbar.
 - Sammlungen und Schlagwörter direkt bei Unsplash suchen und merken; auch ganz ohne Immich nutzbar.
