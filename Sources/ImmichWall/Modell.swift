@@ -58,6 +58,7 @@ final class Modell: ObservableObject {
     let leiste = Leiste()
     private var wecker: Timer?
     private let buehne = Buehne()
+    private let blende = Blende()
     /// Kleine Fassung dessen, was auf jedem Bildschirm hängt.
     private var kleine: [NSImage?] = []
 
@@ -194,7 +195,7 @@ final class Modell: ObservableObject {
         let aussen = ecke.rechts ? schirme.max { $0.frame.maxX < $1.frame.maxX } : schirme.min { $0.frame.minX < $1.frame.minX }
         schild.zeigen(schirme.enumerated().map { i, s in
             (s, gestreckt && s != aussen ? nil : einstellungen.beschriftung.auswahl(bild(i)?.fuersSchild), kleine.indices.contains(i) ? kleine[i] : nil)
-        }, wahl: einstellungen.beschriftung)
+        }, wahl: einstellungen.beschriftung, weich: einstellungen.ueberblenden || einstellungen.bewegung != .aus)
     }
 
     // MARK: Bewegung
@@ -463,14 +464,21 @@ final class Modell: ObservableObject {
         angabenNachtragen()
     }
 
-    private func setzen() {
+    private func setzen(weich: Bool = true) {
         for (i, s) in NSScreen.screens.enumerated() {
             guard let b = bild(i) else { continue }
             guard let datei = wand(b, s) else { einpassen(b, s); continue }
-            do {
-                try NSWorkspace.shared.setDesktopImageURL(datei, for: s, options: [.imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue, .allowClipping: true])
-            } catch { meldung = String(localized: "Hintergrund ließ sich nicht setzen: \(error.localizedDescription)") }
+            // Mit Bewegung blendet schon die Bühne.
+            if weich, einstellungen.ueberblenden, einstellungen.bewegung == .aus, NSWorkspace.shared.desktopImageURL(for: s) != datei {
+                blende.blenden(datei, auf: s) { [weak self] in self?.aufhaengen(datei, s) }
+            } else { aufhaengen(datei, s) }
         }
+    }
+
+    private func aufhaengen(_ datei: URL, _ s: NSScreen) {
+        do {
+            try NSWorkspace.shared.setDesktopImageURL(datei, for: s, options: [.imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue, .allowClipping: true])
+        } catch { meldung = String(localized: "Hintergrund ließ sich nicht setzen: \(error.localizedDescription)") }
     }
 
     private func rahmenDatei(_ b: Bild, _ s: NSScreen) -> URL {
@@ -510,7 +518,7 @@ final class Modell: ObservableObject {
     /// macOS setzt das Bild nur auf dem sichtbaren Schreibtisch, die anderen folgen beim Wechsel dorthin.
     private func schreibtischAngleichen() {
         guard einstellungen.alleSchreibtische else { return }
-        if NSScreen.screens.enumerated().contains(where: { i, s in bild(i).map { NSWorkspace.shared.desktopImageURL(for: s) != wand($0, s) } ?? false }) { setzen() }
+        if NSScreen.screens.enumerated().contains(where: { i, s in bild(i).map { NSWorkspace.shared.desktopImageURL(for: s) != wand($0, s) } ?? false }) { setzen(weich: false) }
     }
 
     private func aufraeumen() {
@@ -585,6 +593,13 @@ final class Modell: ObservableObject {
         guard alben.isEmpty else { return }
         albenMeldung = nil
         Task { do { alben = try await quellen.alben() } catch { albenMeldung = error.localizedDescription } }
+    }
+
+    func gewaehlteGesichterLaden() async {
+        for p in einstellungen.personen where gesichter[p.id] == nil {
+            guard !Task.isCancelled else { return }
+            if let d = try? await quellen.gesicht(p.id), let c = Pruefung.bild(d, kante: 96) { gesichter[p.id] = NSImage(cgImage: c, size: .zero) }
+        }
     }
 
     func personenLaden() {

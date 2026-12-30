@@ -9,15 +9,61 @@ struct EinstellungenAnsicht: View {
     @State private var zugangOffen = false
     @State private var sucheOffen = false
 
-    var body: some View {
-        HStack(spacing: 0) {
-            spalte { zugaenge; motive; quellen; filter }
-            Divider()
-            spalte { wechsel; bildschirme; kuerzel; allgemein; ueber }
-            Divider()
-            spalte { beschriftung }
+    private enum Bereich: CaseIterable {
+        case bilder, anordnung, wechsel, beschriftung, allgemein, ueber
+        var name: String {
+            switch self {
+            case .bilder: String(localized: "Bilder")
+            case .anordnung: String(localized: "Anordnung")
+            case .wechsel: String(localized: "Wechsel")
+            case .beschriftung: String(localized: "Beschriftung")
+            case .allgemein: String(localized: "Allgemein")
+            case .ueber: String(localized: "Über")
+            }
         }
-        .frame(minWidth: 1120, idealWidth: 1320, minHeight: 480, idealHeight: 860)
+        var symbol: String {
+            switch self {
+            case .bilder: "photo.on.rectangle.angled"
+            case .anordnung: "rectangle.3.group"
+            case .wechsel: "clock.arrow.circlepath"
+            case .beschriftung: "textformat"
+            case .allgemein: "gearshape"
+            case .ueber: "info.circle"
+            }
+        }
+    }
+    @State private var bereich = Bereich.bilder
+
+    var body: some View {
+        NavigationSplitView {
+            List(Bereich.allCases, id: \.self, selection: Binding(get: { bereich }, set: { if let n = $0 { bereich = n } })) { b in
+                Label(b.name, systemImage: b.symbol)
+            }
+            .navigationSplitViewColumnWidth(190)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            VStack(spacing: 0) {
+                // Steht über der Liste, damit jede Änderung beim Einstellen zu sehen ist.
+                if bereich == .beschriftung, modell.einstellungen.beschriftung.an {
+                    SchildVorschau(modell: modell).frame(width: 400).padding(.top, 20)
+                }
+                Form {
+                    switch bereich {
+                    case .bilder: if !modell.eingerichtet { einrichten }; motive; if modell.einstellungen.motivwahl.istMotiv { quellen }; filter
+                    case .anordnung: raster; groesse; bildschirme
+                    case .wechsel: zeitplan; bewegung
+                    case .beschriftung: beschriftung
+                    case .allgemein: allgemein; zugaenge; kuerzel
+                    case .ueber: ueber
+                    }
+                }
+                .formStyle(.grouped)
+                // Je Bereich eine eigene Liste, sonst bleibt die Rollposition des vorigen stehen.
+                .id(bereich)
+            }
+            .navigationTitle(bereich.name)
+        }
+        .frame(minWidth: 720, minHeight: 440)
         .sheet(isPresented: $zugangOffen) { ZugangAnsicht(modell: modell) }
         .sheet(isPresented: $sucheOffen) { UnsplashSuche(modell: modell) }
         .onAppear { if !modell.eingerichtet { zugangOffen = true } }
@@ -26,8 +72,15 @@ struct EinstellungenAnsicht: View {
         .sheet(isPresented: $stylingOffen) { StylingEditor(modell: modell) }
     }
 
-    private func spalte<V: View>(@ViewBuilder _ inhalt: () -> V) -> some View {
-        Form(content: inhalt).formStyle(.grouped).frame(maxWidth: .infinity)
+    private var einrichten: some View {
+        Section {
+            LabeledContent {
+                Button("Einrichten") { zugangOffen = true }.buttonStyle(.borderedProminent)
+            } label: {
+                Text("Noch nicht verbunden")
+                Text("Verbinde Immich oder Unsplash, dann kommt das erste Bild.")
+            }
+        }
     }
 
     private var allgemein: some View {
@@ -36,29 +89,38 @@ struct EinstellungenAnsicht: View {
             if !modell.stand.gesperrt.isEmpty {
                 LabeledContent(modell.stand.gesperrt.count == 1 ? "1 gesperrtes Bild" : "\(modell.stand.gesperrt.count) gesperrte Bilder") { Button("Wieder erlauben") { modell.sperrenAufheben() } }
             }
-        } header: { Text("Allgemein") }
+        }
     }
 
-    private var ueber: some View {
+    @ViewBuilder private var ueber: some View {
         Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Deine Fotos kommen von deinem Server mit Immich, der freien Fotoverwaltung zum Selbstbetreiben. Weitere Bilder stammen von den Fotografinnen und Fotografen bei Unsplash.")
-                Text("Immich Wall ist ein eigenständiges Projekt und gehört weder zu Immich noch zu Unsplash.").foregroundStyle(.secondary)
-                HStack(spacing: 14) {
-                    Link("immich.app", destination: URL(string: "https://immich.app")!)
-                    Link("unsplash.com", destination: Quellen.mitHerkunft(URL(string: "https://unsplash.com")!))
-                    Link("Immich Wall auf GitHub", destination: URL(string: "https://github.com/Revisor01/immich-wall")!)
-                }
+            VStack(spacing: 4) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96).accessibilityHidden(true)
+                Text("Immich Wall").font(.title2.weight(.semibold))
+                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")").foregroundStyle(.secondary)
             }
-            .font(.callout).fixedSize(horizontal: false, vertical: true)
-        } header: { Text("Über") } footer: { fuss }
+            .frame(maxWidth: .infinity).padding(.vertical, 8)
+        }
+        Section {
+            Text("Deine Fotos kommen von deinem Server mit Immich, der freien Fotoverwaltung zum Selbstbetreiben. Weitere Bilder stammen von den Fotografinnen und Fotografen bei Unsplash.")
+            LabeledContent("Immich") { Link("immich.app", destination: URL(string: "https://immich.app")!) }
+            LabeledContent("Unsplash") { Link("unsplash.com", destination: Quellen.mitHerkunft(URL(string: "https://unsplash.com")!)) }
+            LabeledContent("Quelltext und Hilfe") { Link("Immich Wall auf GitHub", destination: URL(string: "https://github.com/Revisor01/immich-wall")!) }
+        } footer: {
+            VStack(spacing: 14) {
+                Text("Immich Wall ist ein eigenständiges Projekt und gehört weder zu Immich noch zu Unsplash.").multilineTextAlignment(.center)
+                fuss
+            }
+            .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 8)
+        }
     }
 
     private var motive: some View {
-        Section("Auswahl") {
+        Section {
             Picker("Bilder nach", selection: $modell.einstellungen.motivwahl) { ForEach(Motivwahl.allCases, id: \.self) { Text($0.name) } }
             if modell.einstellungen.nachPersonen {
                 LabeledContent("Personen") {
+                    gesichter
                     Text(modell.einstellungen.personen.isEmpty ? String(localized: "Noch niemand gewählt") : modell.einstellungen.personenNamen.joined(separator: ", ")).lineLimit(3)
                     Button("Auswählen") { personenOffen = true }
                 }
@@ -96,7 +158,25 @@ struct EinstellungenAnsicht: View {
                     Text("Trag mindestens ein Schlagwort ein. Bis dahin gelten die Motive des Kirchenjahrs.").foregroundStyle(.secondary)
                 }
             }
+        } header: { Text("Auswahl") } footer: {
+            if !modell.einstellungen.motivwahl.istMotiv {
+                Text(modell.einstellungen.motivwahl == .sammlungen ? "Diese Bilder kommen direkt von Unsplash." : "Diese Bilder kommen direkt aus Immich.").font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+    }
+
+    /// Höchstens vier, sonst bleibt für die Namen kein Platz.
+    private var gesichter: some View {
+        HStack(spacing: -6) {
+            ForEach(modell.einstellungen.personenNamen.prefix(4), id: \.self) { name in
+                if let g = modell.einstellungen.personen.lazy.filter({ $0.name == name }).compactMap({ modell.gesichter[$0.id] }).first {
+                    Image(nsImage: g).resizable().scaledToFill().frame(width: 24, height: 24).clipShape(Circle())
+                        .overlay(Circle().strokeBorder(.background, lineWidth: 1.5))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+        .task(id: modell.einstellungen.personen.map(\.id)) { await modell.gewaehlteGesichterLaden() }
     }
 
     @ViewBuilder private var sammlungen: some View {
@@ -130,13 +210,6 @@ struct EinstellungenAnsicht: View {
 
     private var quellen: some View {
         Section("Quellen") {
-            if modell.einstellungen.motivwahl.istMotiv { quellenFuerMotive } else {
-                Text(modell.einstellungen.motivwahl == .sammlungen ? "Diese Auswahl kommt immer von Unsplash. Die anderen Quellen ruhen so lange." : "Diese Auswahl kommt immer aus Immich. Die anderen Quellen ruhen so lange.").foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    @ViewBuilder private var quellenFuerMotive: some View {
         Toggle("Eigene Fotos aus Immich", isOn: $modell.einstellungen.immich).disabled(!modell.zugang.hatImmich)
         Toggle("Ordner auf dem Mac", isOn: $modell.einstellungen.ordnerAn)
         if modell.einstellungen.ordnerAn {
@@ -151,11 +224,11 @@ struct EinstellungenAnsicht: View {
             Toggle("Nur, wenn die anderen nichts Passendes haben", isOn: $modell.einstellungen.unsplashNurErsatz)
         }
         if Quellen.aktive(modell.einstellungen).isEmpty { Text("Schalte mindestens eine Quelle ein, sonst bleibt das Bild stehen.").foregroundStyle(.secondary) }
+        }
     }
 
     private var filter: some View {
         Section("Welche Bilder") {
-            Picker("Format", selection: $modell.einstellungen.format) { ForEach(Bildformat.allCases, id: \.self) { Text($0.name) } }
             if !modell.einstellungen.nachPersonen, modell.einstellungen.motivwahl != .sammlungen, modell.einstellungen.immich || !modell.einstellungen.motivwahl.istMotiv {
                 Picker(selection: $modell.einstellungen.menschen) { ForEach(Menschen.allCases, id: \.self) { Text($0.name) } } label: {
                     Text("Eigene Fotos")
@@ -163,6 +236,12 @@ struct EinstellungenAnsicht: View {
                 }
             }
             Picker("Helligkeit", selection: $modell.einstellungen.helligkeit) { ForEach(Helligkeit.allCases, id: \.self) { Text($0.name) } }
+        }
+    }
+
+    private var groesse: some View {
+        Section("Format und Größe") {
+            Picker("Format", selection: $modell.einstellungen.format) { ForEach(Bildformat.allCases, id: \.self) { Text($0.name) } }
             Picker("Mindestgröße", selection: $modell.einstellungen.mindestbreite) {
                 Text("Klein (2560 Punkte)").tag(2560)
                 Text("4K (3840 Punkte)").tag(3840)
@@ -172,8 +251,8 @@ struct EinstellungenAnsicht: View {
         }
     }
 
-    private var wechsel: some View {
-        Section("Wechsel") {
+    private var zeitplan: some View {
+        Section("Zeitplan") {
             Picker("Neues Bild", selection: $modell.einstellungen.takt) { ForEach(Takt.allCases, id: \.self) { Text($0.name) } }
             if modell.einstellungen.takt == .eigener {
                 LabeledContent {
@@ -189,6 +268,12 @@ struct EinstellungenAnsicht: View {
                 }
             }
             if modell.einstellungen.takt != .vonHand { Toggle("Countdown in der Menüleiste", isOn: $modell.einstellungen.countdown) }
+        }
+    }
+
+    private var bewegung: some View {
+        Section("Bewegung") {
+            if modell.einstellungen.bewegung == .aus { Toggle("Weich überblenden", isOn: $modell.einstellungen.ueberblenden) }
             Picker("Bewegung im Bild", selection: $modell.einstellungen.bewegung) { ForEach(Bewegung.allCases, id: \.self) { Text($0.name) } }
             if modell.einstellungen.bewegung != .aus {
                 Toggle(isOn: $modell.einstellungen.bewegungImAkku) {
@@ -199,13 +284,18 @@ struct EinstellungenAnsicht: View {
         }
     }
 
-    private var bildschirme: some View {
-        Section("Bildschirm") {
+    private var raster: some View {
+        Section("Raster") {
             Picker("Bilder im Raster", selection: $modell.einstellungen.raster) {
                 Text("Nur eins").tag(1)
                 ForEach(2...Raster.hoechstens, id: \.self) { Text("\($0) Bilder").tag($0) }
             }
             if modell.einstellungen.raster > 1 { Toggle("Schmale Fugen dazwischen", isOn: $modell.einstellungen.rasterFugen) }
+        }
+    }
+
+    private var bildschirme: some View {
+        Section("Bildschirme") {
             Picker(selection: $modell.einstellungen.verteilung) { ForEach(Verteilung.allCases, id: \.self) { Text($0.name) } } label: {
                 Text("Mehrere Bildschirme")
                 if modell.schirmzahl < 2 { Text("Wirkt, sobald ein zweiter angeschlossen ist.") }
@@ -217,17 +307,18 @@ struct EinstellungenAnsicht: View {
         }
     }
 
-    private var beschriftung: some View {
-        Section("Beschriftung auf dem Schreibtisch") {
-            Toggle("Album, Datum und Ort anzeigen", isOn: $modell.einstellungen.beschriftung.an)
-            if modell.einstellungen.beschriftung.an {
-                SchildVorschau(modell: modell)
+    @ViewBuilder private var beschriftung: some View {
+        Section { Toggle("Album, Datum und Ort anzeigen", isOn: $modell.einstellungen.beschriftung.an) }
+        if modell.einstellungen.beschriftung.an {
+            Section("Aussehen") {
                 Picker("Schrift", selection: $modell.einstellungen.beschriftung.stil) { ForEach(Beschriftung.Stil.allCases, id: \.self) { Text($0.name) } }
                 LabeledContent(modell.einstellungen.beschriftung.stil == .eigen ? "Schriften, Farben, Inhalt" : "Diesen Stil selbst umbauen") {
                     Button("Anpassen", action: anpassen)
                 }
                 Picker("Position", selection: $modell.einstellungen.beschriftung.ecke) { ForEach(Beschriftung.Ecke.allCases, id: \.self) { Text($0.name) } }
                 Slider(value: $modell.einstellungen.beschriftung.groesse, in: 0.6...1.6, step: 0.1) { Text("Größe") } minimumValueLabel: { Text("Klein") } maximumValueLabel: { Text("Groß") }
+            }
+            Section("Inhalt") {
                 Toggle("Album", isOn: $modell.einstellungen.beschriftung.album)
                 Toggle("Aufnahmedatum", isOn: $modell.einstellungen.beschriftung.datum)
                 Toggle("Ort", isOn: $modell.einstellungen.beschriftung.ort)
@@ -255,11 +346,10 @@ struct EinstellungenAnsicht: View {
 
     private var fuss: some View {
         VStack(spacing: 4) {
-            Text("Immich Wall v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
             HStack(spacing: 4) { Text("Made with"); Image(systemName: "bird").foregroundStyle(.red); Text("in Hennstedt") }
             Text("Friede. Schalom. Salam.").font(.caption2).italic().foregroundStyle(.tertiary)
         }
-        .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 16)
+        .font(.caption).foregroundStyle(.secondary)
     }
 
     private func ordnerWaehlen() {

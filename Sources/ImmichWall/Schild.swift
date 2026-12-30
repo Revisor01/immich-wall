@@ -13,7 +13,7 @@ final class Schild {
     }
 
     /// Eine Beschriftung je Bildschirm; nil bleibt leer.
-    func zeigen(_ schilder: [(schirm: NSScreen, angaben: Angaben?, bild: NSImage?)], wahl: Beschriftung) {
+    func zeigen(_ schilder: [(schirm: NSScreen, angaben: Angaben?, bild: NSImage?)], wahl: Beschriftung, weich: Bool) {
         // Fenster wiederverwenden, sonst flackert es beim Ziehen der Regler.
         if fenster.count != schilder.count { schliessen() }
         for (i, (s, angaben, bild)) in schilder.enumerated() {
@@ -23,7 +23,15 @@ final class Schild {
             let platz = s.visibleFrame
             let breite = platz.width * 0.75, hoehe = platz.height * 0.6
             let inhalt = SchildAnsicht(angaben: angaben, wahl: wahl, dunkleSchrift: Self.dunkleSchrift(bild, wahl, s.frame.size), e: s.frame.height / 1000 * wahl.groesse)
-            if let alt = f.contentView as? NSHostingView<SchildAnsicht> { alt.rootView = inhalt } else {
+            if let alt = f.contentView as? NSHostingView<SchildAnsicht> {
+                // Neues Bild: die Schrift wechselt so weich wie das Bild. Beim Ziehen der Regler sofort.
+                if weich, alt.rootView.wahl == wahl, alt.rootView.angaben != angaben {
+                    alt.wantsLayer = true
+                    let a = CATransition(); a.type = .fade; a.duration = Blende.dauer
+                    alt.layer?.add(a, forKey: "wechsel")
+                }
+                alt.rootView = inhalt
+            } else {
                 let ansicht = NSHostingView(rootView: inhalt)
                 // Sonst ändert der Inhalt die Fenstergröße.
                 ansicht.sizingOptions = []
@@ -34,18 +42,8 @@ final class Schild {
         }
     }
 
-    private func neu() -> NSWindow {
-        let f = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-        f.isReleasedWhenClosed = false
-        f.isOpaque = false
-        f.backgroundColor = .clear
-        f.hasShadow = false
-        f.ignoresMouseEvents = true
-        // Eins über dem bewegten Bild.
-        f.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 2)
-        f.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        return f
-    }
+    /// Eins über dem bewegten Bild.
+    private func neu() -> NSWindow { .schreibtisch(.zero, ueber: 2) }
 
     private func schliessen() {
         fenster.forEach { $0.orderOut(nil) }

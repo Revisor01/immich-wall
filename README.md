@@ -101,12 +101,7 @@ Photos in the screenshots, via Unsplash:
 [Bart Jaillet](https://unsplash.com/photos/JE9_qFVTP0w),
 [John Towner](https://unsplash.com/photos/prd5CXMsD68),
 [Dave Hoefler](https://unsplash.com/photos/V5-qj1_N8CE),
-[Matthew Sichkaruk](https://unsplash.com/photos/l1G2uky9aTA),
-[Ivars Utināns](https://unsplash.com/photos/Jx4e1JGdeMo),
-[Hanson Lu](https://unsplash.com/photos/ACZWfGgza4E),
-[Kieran Osborn](https://unsplash.com/photos/qwk0nh6iFyM),
-[Michael Olsen](https://unsplash.com/photos/V41bjQu26dI),
-[Aidan Feddersen](https://unsplash.com/photos/krK-DxB9MGo).
+[Matthew Sichkaruk](https://unsplash.com/photos/l1G2uky9aTA).
 
 ## Contact
 

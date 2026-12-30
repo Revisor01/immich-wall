@@ -112,9 +112,9 @@ struct Menue: View {
 
     private var knoepfe: some View {
         HStack(spacing: 8) {
+            symbol("chevron.left", String(localized: "Vorheriges Bild"), aus: !modell.kannZurueck) { modell.zurueck() }
             Button { modell.weiter() } label: { Text("Nächstes Bild").foregroundStyle(.white).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).disabled(modell.laedt)
-            symbol("chevron.left", String(localized: "Vorheriges Bild"), aus: !modell.kannZurueck) { modell.zurueck() }
             symbol(modell.gemerktPfad == nil ? "heart" : "heart.fill", modell.gemerktPfad == nil ? (modell.aktuelles?.immichId == nil ? String(localized: "Bild merken") : String(localized: "Bild merken, auch als Favorit in Immich")) : String(localized: "Nicht mehr merken"), aus: modell.aktuelles == nil) { modell.merkenUmschalten() }
             symbol("eye.slash", String(localized: "Dieses Bild nie wieder zeigen"), aus: modell.aktuelles == nil || modell.laedt) { modell.niewieder() }
         }
@@ -122,19 +122,21 @@ struct Menue: View {
     }
 
     private func symbol(_ name: String, _ text: String, aus: Bool, _ tun: @escaping () -> Void) -> some View {
-        Button(action: tun) { Image(systemName: name).frame(width: 20, height: 18) }
+        Button(action: tun) { Image(systemName: name).foregroundStyle(name == "heart.fill" ? AnyShapeStyle(.pink) : AnyShapeStyle(.primary)).contentTransition(.symbolEffect(.replace)).frame(width: 20, height: 18) }
             .help(text).accessibilityLabel(text).disabled(aus)
     }
 
     private var fuss: some View {
-        HStack(spacing: 14) {
-            Button(modell.stand.pause ? "Fortsetzen" : "Pause") { modell.pauseUmschalten() }
-            Text(wechsel).foregroundStyle(.secondary).lineLimit(1)
+        HStack(spacing: 0) {
+            Button { modell.pauseUmschalten() } label: { HStack(spacing: 5) { Image(systemName: modell.stand.pause ? "play.fill" : "pause.fill").imageScale(.small); Text(modell.stand.pause ? "Fortsetzen" : "Pause") } }
+            Text(wechsel).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
             Spacer()
             Button("Einstellungen", action: einstellungenZeigen)
             Button("Beenden") { NSApp.terminate(nil) }
         }
-        .buttonStyle(.link).font(.callout)
+        .buttonStyle(Fusszeile()).font(.callout)
+        // Der Innenabstand der Knöpfe ragt hinaus, damit ihr Text an der Bildkante sitzt.
+        .padding(.horizontal, -8).padding(.bottom, -6)
     }
 
     private var wechsel: String {
@@ -142,5 +144,20 @@ struct Menue: View {
         guard let n = modell.naechster else { return String(localized: "Nur von Hand") }
         if n <= Date() { return String(localized: "gleich") }
         return String(localized: "bis \(n.formatted(date: .omitted, time: .shortened))")
+    }
+}
+
+/// Ruhiger Textknopf, der erst unter dem Zeiger eine Fläche bekommt.
+private struct Fusszeile: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Flaeche(c: configuration) }
+
+    private struct Flaeche: View {
+        let c: Configuration
+        @State private var darueber = false
+        var body: some View {
+            c.label.padding(.horizontal, 8).frame(height: 26)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.primary.opacity(c.isPressed ? 0.16 : darueber ? 0.08 : 0)))
+                .contentShape(Rectangle()).onHover { darueber = $0 }
+        }
     }
 }

@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 import ImmichWallKern
 
 /// Symbol in der Menüleiste: dreht beim Laden, zeigt kurz, was geschah, und auf Wunsch die Zeit bis zum nächsten Bild.
@@ -98,9 +97,4 @@ final class Leiste: ObservableObject {
         b.isTemplate = true
         return b
     }
-}
-
-struct LeistenSymbol: View {
-    @ObservedObject var leiste: Leiste
-    var body: some View { Image(nsImage: leiste.bild).accessibilityLabel(leiste.ansage) }
 }

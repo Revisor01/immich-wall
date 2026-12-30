@@ -12,6 +12,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Fotos aus Immich auf Wunsch ohne Menschen; bei mehreren Personen einzeln oder alle zusammen.
 - Hochformat, Querformat oder beides; Hochformate erscheinen ganz, vor weichem Hintergrund.
 - Bei mehreren Bildschirmen überall das gleiche Bild, auf jedem ein anderes oder eins über alle gestreckt.
+- Neue Bilder blenden weich über das alte, samt Beschriftung; abschaltbar.
 - Auf Wunsch langsame Bewegung im Bild, die im Akkubetrieb ruht.
 - Raster aus bis zu neun Bildern, einzeln merkbar und austauschbar.
 - Sammlungen und Schlagwörter direkt bei Unsplash suchen und merken; auch ganz ohne Immich nutzbar.
