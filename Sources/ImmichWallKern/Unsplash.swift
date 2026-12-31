@@ -81,10 +81,7 @@ extension Quellen {
         while fertig.count < anzahl, !offen.isEmpty {
             let gruppe = offen.prefix(min(4, anzahl - fertig.count))
             offen = offen.dropFirst(gruppe.count)
-            fertig += try await withThrowingTaskGroup(of: Bild?.self) { g in
-                for b in gruppe { g.addTask { try await self.laden(b, motiv: motiv, a) } }
-                return try await g.reduce(into: []) { if let b = $1 { $0.append(b) } }
-            }
+            do { fertig += try await Self.zugleich(gruppe) { try await self.laden($0, motiv: motiv, a) } } catch { if fertig.isEmpty || error is CancellationError { throw error }; break }
         }
         guard fertig.isEmpty else { return fertig }
         throw Fehler(motiv.isEmpty ? "In deinen Sammlungen ist gerade nichts Passendes." : "Unsplash hat zu „\(motiv)“ nichts Passendes.")

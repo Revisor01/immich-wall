@@ -29,14 +29,14 @@ final class Buehne {
     private var laeuft = true
 
     /// nil lässt auf dem Bildschirm stehen, was gerade läuft.
-    func zeigen(_ szenen: [(NSScreen, Szene?)], laeuft: Bool) {
+    func zeigen(_ szenen: [(NSScreen, Szene?)], _ art: Uebergang, laeuft: Bool) {
         if plaetze.count != szenen.count { schliessen() }
         self.laeuft = laeuft
         for (i, (schirm, szene)) in szenen.enumerated() {
             if !plaetze.indices.contains(i) { plaetze.append(platz(schirm)) }
             let p = plaetze[i]
             if p.fenster.frame != schirm.frame { p.fenster.setFrame(schirm.frame, display: true) }
-            if let szene, szene != p.szene { p.szene = szene; laden(szene, p) }
+            if let szene, szene != p.szene { p.szene = szene; laden(szene, art, p) }
             anhalten(p)
         }
     }
@@ -67,27 +67,24 @@ final class Buehne {
         return p
     }
 
-    private func laden(_ s: Szene, _ p: Platz) {
+    private func laden(_ s: Szene, _ art: Uebergang, _ p: Platz) {
         let groesse = CGSize(width: s.flaeche.width * s.skala, height: s.flaeche.height * s.skala)
         Task { [weak self] in
-            let bild = await Task.detached(priority: .userInitiated) { () -> CGImage? in
-                guard let m = Pruefung.masse(s.datei), let d = try? Data(contentsOf: s.datei) else { return nil }
-                // Mehr als 4K sieht man in Bewegung nicht, kostet aber doppelt so viel Speicher.
-                return Pruefung.bild(d, kante: min(3840, Rahmen.kante(m, fuellt: groesse)))
-            }.value
+            // Mehr als 4K sieht man in Bewegung nicht, kostet aber doppelt so viel Speicher.
+            let bild = await Leinwand.laden(s.datei, fuellt: groesse, hoechstens: 3840, weich: art == .scharfstellen)
             // Inzwischen kann schon das nächste Bild dran sein.
             guard let self, let bild, p.szene == s, let wurzel = p.fenster.contentView?.layer else { return }
-            self.einblenden(bild, s, p, wurzel)
+            self.einblenden(bild, art, s, p, wurzel)
         }
     }
 
-    private func einblenden(_ bild: CGImage, _ s: Szene, _ p: Platz, _ wurzel: CALayer) {
+    private func einblenden(_ bild: Leinwand, _ art: Uebergang, _ s: Szene, _ p: Platz, _ wurzel: CALayer) {
         let alt = p.lager
         let neu = CALayer()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         neu.frame = s.flaeche
-        neu.contents = bild
+        neu.contents = bild.scharf
         neu.contentsGravity = .resizeAspectFill
         neu.masksToBounds = true
         let huelle = CALayer()
@@ -97,12 +94,7 @@ final class Buehne {
         neu.add(fahrt(s), forKey: "fahrt")
         CATransaction.commit()
         p.lager = neu
-        let blende = CABasicAnimation(keyPath: "opacity")
-        blende.fromValue = 0; blende.toValue = 1; blende.duration = 1.4
-        CATransaction.begin()
-        CATransaction.setCompletionBlock { alt?.superlayer?.removeFromSuperlayer() }
-        huelle.add(blende, forKey: "blende")
-        CATransaction.commit()
+        Einblendung.zeigen(huelle, art, weich: bild.weich, bildflaeche: s.flaeche) { alt?.superlayer?.removeFromSuperlayer() }
         anhalten(p)
     }
 

@@ -37,6 +37,8 @@
   or one stretched across all
 - **Captions** — album, date and place on the desktop, in five styles or your own
 - **Motion** — slow panning and zooming, resting on battery if you like
+- **Transitions** — nine ways for a new photo to appear, or a different one
+  each time
 - **Schedule** — from minutes to days, with an optional countdown in the menu bar
 - **Shortcuts** — next, previous, save and pause from anywhere
 - **Favorites** — saving a photo also marks it as a favorite in Immich

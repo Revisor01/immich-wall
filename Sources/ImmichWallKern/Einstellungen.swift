@@ -320,7 +320,7 @@ public struct Einstellungen: Codable, Equatable, Sendable {
     public var verteilung: Verteilung = .gleich
     public var bewegung: Bewegung = .aus
     public var bewegungImAkku = false
-    public var ueberblenden = true
+    public var uebergang: Uebergang = .ueberblenden
     public var beschriftung = Beschriftung()
     public var kuerzel = Kuerzel.standard
     /// Fehlt in älteren Ständen; danach heißt leer, dass jemand die Kürzel entfernt hat.
@@ -346,7 +346,7 @@ public struct Einstellungen: Codable, Equatable, Sendable {
         lies(.gemerkte, &gemerkte)
         lies(.ordnerAn, &ordnerAn); lies(.ordner, &ordner); lies(.ordnerZugriff, &ordnerZugriff); lies(.takt, &takt); lies(.helligkeit, &helligkeit)
         lies(.mindestbreite, &mindestbreite); lies(.alleSchreibtische, &alleSchreibtische); lies(.beschriftung, &beschriftung)
-        lies(.verteilung, &verteilung); lies(.bewegung, &bewegung); lies(.bewegungImAkku, &bewegungImAkku); lies(.ueberblenden, &ueberblenden)
+        lies(.verteilung, &verteilung); lies(.bewegung, &bewegung); lies(.bewegungImAkku, &bewegungImAkku); lies(.uebergang, &uebergang)
         lies(.abstand, &abstand); lies(.abstandEinheit, &abstandEinheit); lies(.countdown, &countdown)
         lies(.raster, &raster); lies(.rasterFugen, &rasterFugen); lies(.sammlungen, &sammlungen)
         // Sammlungen standen zuerst als Text in einem Feld.
@@ -359,13 +359,15 @@ public struct Einstellungen: Codable, Equatable, Sendable {
         let alt = try? decoder.container(keyedBy: Frueher.self)
         if let frueher = try? alt?.decode(Bool.self, forKey: .ohneMenschen) { menschen = frueher ? .ohne : .egal }
         lies(.menschen, &menschen)
+        // Vor der Auswahl gab es nur „Weich überblenden“ an oder aus.
+        if !c.contains(.uebergang), (try? alt?.decode(Bool.self, forKey: .ueberblenden)) == false { uebergang = .ohne }
         // Alben und Personen waren zuerst Filter neben dem Motiv.
         if (try? alt?.decode(Bool.self, forKey: .albumNachMotiv)) == false, !alben.isEmpty { motivwahl = .alben }
         if (try? c.decode(String.self, forKey: .menschen)) == "bestimmte", !personen.isEmpty { motivwahl = .personen }
         if !Motivwahl.waehlbar.contains(motivwahl) { motivwahl = .zufall }
     }
 
-    private enum Frueher: String, CodingKey { case ohneMenschen, albumNachMotiv }
+    private enum Frueher: String, CodingKey { case ohneMenschen, albumNachMotiv, ueberblenden }
 
     /// Mindestens eine Minute, auch wenn das Feld leer oder null ist.
     public var eigenerAbstand: TimeInterval { TimeInterval(min(max(1, abstand), 999) * abstandEinheit.sekunden) }

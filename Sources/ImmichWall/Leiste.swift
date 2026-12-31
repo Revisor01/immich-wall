@@ -76,7 +76,7 @@ final class Leiste: ObservableObject {
         ansage = pause ? String(localized: "Immich Wall, Pause") : laedt ? String(localized: "Immich Wall, Bild wird geladen") : text.map { String(localized: "Immich Wall, nächstes Bild in \($0)") } ?? "Immich Wall"
     }
 
-    private static func zeichnen(_ name: String, winkel: Double = 0, skala: Double = 1, text: String? = nil) -> NSImage {
+    nonisolated private static func zeichnen(_ name: String, winkel: Double = 0, skala: Double = 1, text: String? = nil) -> NSImage {
         let art = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
         let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(art)
         let schrift: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.black]

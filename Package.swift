@@ -5,8 +5,8 @@ let package = Package(
     name: "ImmichWall",
     platforms: [.macOS(.v15)],
     targets: [
-        .target(name: "ImmichWallKern", swiftSettings: [.swiftLanguageMode(.v5)]),
-        .executableTarget(name: "ImmichWall", dependencies: ["ImmichWallKern"], swiftSettings: [.swiftLanguageMode(.v5)]),
-        .testTarget(name: "ImmichWallKernTests", dependencies: ["ImmichWallKern"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "ImmichWallKern"),
+        .executableTarget(name: "ImmichWall", dependencies: ["ImmichWallKern"]),
+        .testTarget(name: "ImmichWallKernTests", dependencies: ["ImmichWallKern"]),
     ]
 )

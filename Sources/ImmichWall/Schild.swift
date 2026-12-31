@@ -27,7 +27,7 @@ final class Schild {
                 // Neues Bild: die Schrift wechselt so weich wie das Bild. Beim Ziehen der Regler sofort.
                 if weich, alt.rootView.wahl == wahl, alt.rootView.angaben != angaben {
                     alt.wantsLayer = true
-                    let a = CATransition(); a.type = .fade; a.duration = Blende.dauer
+                    let a = CATransition(); a.type = .fade; a.duration = Uebergang.ueberblenden.dauer
                     alt.layer?.add(a, forKey: "wechsel")
                 }
                 alt.rootView = inhalt
