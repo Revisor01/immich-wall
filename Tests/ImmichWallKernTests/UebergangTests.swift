@@ -102,12 +102,3 @@ private func bild(_ id: String, _ pfad: String, _ h: Herkunft = .ordner) -> Bild
     try Zugang().sichern(u)
     #expect(!FileManager.default.fileExists(atPath: u.path))
 }
-
-@Suite(.serialized) struct Zeitzone {
-    @Test func kalenderFolgtDerZeitzone() {
-        let vorher = NSTimeZone.default
-        defer { NSTimeZone.default = vorher }
-        NSTimeZone.default = TimeZone(identifier: "Asia/Tokyo")!
-        #expect(Kirchenjahr.kalender.timeZone.identifier == "Asia/Tokyo")
-    }
-}

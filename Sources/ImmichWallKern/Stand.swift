@@ -58,4 +58,10 @@ public struct Stand: Codable, Equatable, Sendable {
 }
 
 /// Beständige Prüfzahl für Dateinamen und Zufall; `hashValue` wechselt mit jedem Start.
-public func pruefzahl(_ s: String) -> UInt64 { s.utf8.reduce(5381) { $0 &* 33 &+ UInt64($1) } }
+public func pruefzahl(_ s: String) -> UInt64 {
+    var h = s.utf8.reduce(UInt64(5381)) { $0 &* 33 &+ UInt64($1) }
+    // Ohne Durchmischen hinge der Rest bei kleinen Teilern fast nur an der Dateiendung.
+    h = (h ^ (h >> 33)) &* 0xFF51_AFD7_ED55_8CCD
+    h = (h ^ (h >> 33)) &* 0xC4CE_B9FE_1A85_EC53
+    return h ^ (h >> 33)
+}
