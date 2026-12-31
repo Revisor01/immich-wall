@@ -36,6 +36,7 @@
 "Allgemein" = "General";
 "Alte Kirchentür" = "Old church door";
 "Altjahrsabend" = "New Year’s Eve";
+"Anklicken spielt den Übergang noch einmal" = "Click to play the transition again";
 "Anmeldestart ging nicht: %@" = "Couldn’t change launch at login: %@";
 "Anordnung" = "Layout";
 "Anpassen" = "Customize";
@@ -86,6 +87,7 @@
 "Der Schlüssel enthält Zeichen, die dort nicht hingehören." = "The key contains characters that don’t belong there.";
 "Deutlich" = "Strong";
 "Dezember" = "December";
+"Die Adresse leitet weiter nach %@. Trage sie so in den Einstellungen ein." = "The address redirects to %@. Enter that one in the settings.";
 "Die Adresse von Immich ist unvollständig." = "The Immich address is incomplete.";
 "Die Daten bleiben auf diesem Mac." = "Your credentials stay on this Mac.";
 "Die Erkennung kann einzelne Personen übersehen." = "Detection may miss some people.";
@@ -149,12 +151,15 @@
 "Handschrift" = "Handwriting";
 "Heiligabend" = "Christmas Eve";
 "Helligkeit" = "Brightness";
+"Heranholen" = "Zoom";
 "Herbstwald" = "Autumn forest";
+"Hereinschieben" = "Slide in";
 "Heute, %@" = "Today, %@";
 "Hintergrund ließ sich nicht setzen: %@" = "Couldn’t set the wallpaper: %@";
 "Hochformat" = "Portrait";
 "Im Ordner passt gerade kein Bild." = "No image in the folder matches right now.";
 "Im gewählten Ordner liegen keine Bilder." = "The selected folder contains no images.";
+"Immer ein anderer" = "A different one each time";
 "Immich" = "Immich";
 "Immich Wall" = "Immich Wall";
 "Immich Wall auf GitHub" = "Immich Wall on GitHub";
@@ -164,13 +169,16 @@
 "Immich Wall, nächstes Bild in %@" = "Immich Wall, next image in %@";
 "In Immich passt gerade kein Foto zu deiner Auswahl." = "No photo in Immich matches your selection right now.";
 "In Immich passt gerade kein Foto zu „%@“." = "No photo in Immich matches “%@” right now.";
+"In macOS ist „Bewegung reduzieren“ an, deshalb laufen nur ruhige Übergänge." = "Reduce Motion is on in macOS, so only calm transitions run.";
 "Inhalt" = "Content";
 "Jahr" = "Year";
+"Jalousie" = "Blinds";
 "Januar" = "January";
 "Jede Stunde" = "Every hour";
 "Jeden Morgen" = "Every morning";
 "Juli" = "July";
 "Juni" = "June";
+"Kacheln" = "Tiles";
 "Kahler Baum im Nebel" = "Bare tree in fog";
 "Karfreitag" = "Good Friday";
 "Karsamstag" = "Holy Saturday";
@@ -186,9 +194,11 @@
 "Klein (2560 Punkte)" = "Small (2560 pixels)";
 "Kleine Zeilen" = "Small lines";
 "Kornfeld" = "Wheat field";
+"Kreis" = "Circle";
 "Kürzel entfernen" = "Remove shortcut";
 "Laufweite" = "Letter spacing";
 "Leertaste" = "Space";
+"Lege in Immich ein Album an, dann steht es hier." = "Create an album in Immich and it will show up here.";
 "Leuchtturm an der Küste" = "Lighthouse on the coast";
 "Linie dazwischen" = "Line in between";
 "Made with" = "Made with";
@@ -206,9 +216,11 @@
 "März" = "March";
 "Nebel" = "Fog";
 "Neues Bild" = "New image";
+"Neues Bild erscheint" = "New image appears";
 "Neujahr" = "New Year’s Day";
 "Nicht mehr merken" = "Remove from saved";
 "Noch kein Bild" = "No image yet";
+"Noch keine Alben" = "No albums yet";
 "Noch keins gewählt" = "None selected yet";
 "Noch nicht verbunden" = "Not connected yet";
 "Noch niemand gewählt" = "Nobody selected yet";
@@ -224,6 +236,7 @@
 "Oben links" = "Top left";
 "Oben rechts" = "Top right";
 "Obere Zeile" = "Top line";
+"Ohne" = "None";
 "Ohne Menschen" = "Without people";
 "Oktober" = "October";
 "Olivenbaum" = "Olive tree";
@@ -259,6 +272,7 @@
 "Rundung" = "Corner radius";
 "Sanft" = "Gentle";
 "Schalte mindestens eine Quelle ein, sonst bleibt das Bild stehen." = "Turn on at least one source, or the image won’t change.";
+"Scharfstellen" = "Focus";
 "Schatten" = "Shadow";
 "Schlüssel anlegen" = "Create key";
 "Schmale Fugen dazwischen" = "Thin gaps in between";
@@ -285,6 +299,7 @@
 "Trinitatiszeit" = "Season after Trinity";
 "Unten links" = "Bottom left";
 "Unten rechts" = "Bottom right";
+"Unter dieser Adresse antwortet kein Immich." = "There is no Immich at this address.";
 "Untere Zeile" = "Bottom line";
 "Verbinde Immich, dann kommt das erste Bild." = "Connect Immich to get your first image.";
 "Verschneite Kirche" = "Church in snow";
@@ -296,7 +311,6 @@
 "Vorpassionszeit" = "Pre-Lent";
 "Vorschau der Beschriftung" = "Caption preview";
 "Wechsel" = "Schedule";
-"Weich überblenden" = "Crossfade";
 "Weihnachtszeit" = "Christmas season";
 "Weintrauben" = "Grapes";
 "Welche Bilder" = "Which images";
@@ -305,6 +319,7 @@
 "Winterlandschaft" = "Winter landscape";
 "Winterwald" = "Winter forest";
 "Wirkt, sobald ein zweiter angeschlossen ist." = "Takes effect once a second one is connected.";
+"Wischen" = "Wipe";
 "Wolkenhimmel" = "Cloudy sky";
 "Wüste" = "Desert";
 "Zeilenabstand" = "Line spacing";
@@ -320,4 +335,8 @@
 "Ändern" = "Change";
 "Äpfel" = "Apples";
 "Über" = "About";
+"Über Schwarz" = "Through black";
 "Überall das gleiche Bild" = "Same image everywhere";
+"Überblenden" = "Crossfade";
+"Übergang" = "Transition";
+"Übergang abspielen" = "Play transition";

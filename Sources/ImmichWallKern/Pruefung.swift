@@ -71,11 +71,11 @@ public enum Pruefung {
         return Double(n) / Double(b * h)
     }
 
-    /// Bildgüte von -1 bis 1; Belege, Bildschirmfotos und Ähnliches gelten als ungeeignet.
-    public static func guete(_ bild: CGImage) -> Double {
+    /// Bildgüte von -1 bis 1; Belege, Bildschirmfotos und Ähnliches gelten als ungeeignet; nil, wenn der Mac nicht bewerten kann.
+    public static func guete(_ bild: CGImage) -> Double? {
         let anfrage = VNCalculateImageAestheticsScoresRequest()
         try? VNImageRequestHandler(cgImage: bild).perform([anfrage])
-        guard let e = anfrage.results?.first else { return 0 }
+        guard let e = anfrage.results?.first else { return nil }
         return e.isUtility ? -1 : Double(e.overallScore)
     }
 }

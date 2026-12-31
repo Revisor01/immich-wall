@@ -32,6 +32,8 @@
 - **Beschriftung** — Album, Datum und Ort auf dem Schreibtisch, in fünf Stilen
   oder selbst gestaltet
 - **Bewegung** — langsames Schwenken und Zoomen, auf Wunsch nicht im Akkubetrieb
+- **Übergänge** — neun Arten, wie ein neues Foto erscheint, oder jedes Mal eine
+  andere
 - **Wechsel** — von Minuten bis Tagen, mit Countdown in der Menüleiste
 - **Tastenkürzel** — weiter, zurück, merken und Pause von überall
 - **Favoriten** — ein gemerktes Foto wird auch in Immich zum Favoriten

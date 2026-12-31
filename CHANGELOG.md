@@ -2,6 +2,32 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased] - 1.1.0
+
+### Hinzugefügt
+
+- Neun Übergänge für neue Bilder: Überblenden, Über Schwarz, Scharfstellen, Heranholen, Wischen, Hereinschieben, Kreis, Jalousie und Kacheln, auf Wunsch jedes Mal ein anderer. Eine kleine Vorschau zeigt, wie es aussieht.
+
+### Geändert
+
+- Der gewählte Übergang gilt auch, wenn sich das Bild bewegt.
+- Ist in macOS „Bewegung reduzieren“ an, laufen nur ruhige Übergänge.
+- Leitet die Adresse von Immich auf einen anderen Server um, geht der API-Schlüssel nicht mehr dorthin; die App nennt stattdessen die neue Adresse.
+
+### Behoben
+
+- Schnelles Zurück während des Überblendens hängt nicht mehr das falsche Bild auf.
+- „Nie wieder zeigen“ nimmt das Bild auch dann weg, wenn gerade kein neues geladen werden kann.
+- Ein einzelnes defektes Foto verhindert den Wechsel nicht mehr.
+- Passt ein Album oder eine Person gerade nicht, versucht die App ein anderes.
+- Bilder mit gleichem Namen aus verschiedenen Ordnern werden nicht mehr verwechselt.
+- Gesperrte Bilder kommen nicht mehr über die gemerkten zurück, und umgekehrt.
+- Der Zugang wird nur gesichert, wenn dort wirklich Immich antwortet; Abbrechen bricht die Prüfung ab.
+- Neu verbinden setzt die eigenen Einstellungen nicht mehr zurück.
+- Ohne Alben in Immich steht dort ein Hinweis statt eines endlosen Ladekreises.
+- Nicht mehr gebrauchte Bilddateien werden aufgeräumt.
+- Nach einer Reise richtet sich das Kirchenjahr nach der neuen Zeitzone.
+
 ## [1.0.0] - 2026-12-30
 
 ### Hinzugefügt

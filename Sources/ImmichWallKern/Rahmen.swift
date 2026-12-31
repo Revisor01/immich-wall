@@ -11,6 +11,9 @@ public enum Rahmen {
         return Double(bild.0) / Double(bild.1) < 1.2 && schirm.width / schirm.height >= 1.2
     }
 
+    /// Beginn aller Dateinamen zu diesem Bild; der Pfad steckt darin, weil Kameras Namen mehrfach vergeben.
+    public static func vorsatz(_ datei: URL) -> String { "\(datei.deletingPathExtension().lastPathComponent)-\(String(pruefzahl(datei.standardizedFileURL.path), radix: 36))@" }
+
     /// Umfasst alle Bildschirme; Lücken durch versetzte Aufstellung gehören dazu.
     public static func gesamt(_ schirme: [CGRect]) -> CGRect { schirme.dropFirst().reduce(schirme.first ?? .zero) { $0.union($1) } }
 
@@ -36,8 +39,7 @@ public enum Rahmen {
         c.interpolationQuality = .high
         c.translateBy(x: -teil.minX, y: -teil.minY)
         if einpassen {
-            let ci = CIImage(cgImage: klein)
-            let weich = CIContext().createCGImage(ci.clampedToExtent().applyingGaussianBlur(sigma: 22), from: ci.extent) ?? klein
+            let weich = weichgezeichnet(klein) ?? klein
             c.draw(weich, in: mittig(weich, in: schirm, fuellen: true))
             c.setFillColor(gray: 0, alpha: 0.25)
             c.fill(CGRect(origin: .zero, size: schirm))
@@ -46,6 +48,12 @@ public enum Rahmen {
         c.draw(scharf, in: mittig(scharf, in: schirm, fuellen: !einpassen))
         guard let fertig = c.makeImage() else { throw Fehler("Das Bild ließ sich nicht einpassen.") }
         try sichern(fertig, ziel)
+    }
+
+    /// Für kleine Bilder gedacht: Auf große Flächen gezogen, sieht man den Unterschied nicht.
+    public static func weichgezeichnet(_ klein: CGImage) -> CGImage? {
+        let ci = CIImage(cgImage: klein)
+        return CIContext().createCGImage(ci.clampedToExtent().applyingGaussianBlur(sigma: 22), from: ci.extent)
     }
 
     static func sichern(_ fertig: CGImage, _ ziel: URL) throws {

@@ -4,7 +4,6 @@ import ImmichWallKern
 /// Blendet ein neues Hintergrundbild über dem alten ein; macOS setzt es erst darunter, wenn es ganz deckt.
 @MainActor
 final class Blende {
-    static let dauer = 1.2
     /// So lange braucht macOS höchstens, bis das gesetzte Bild wirklich dahinter steht.
     private static let nachlauf = 1.5
 
@@ -15,22 +14,27 @@ final class Blende {
     }
     private var laeufe: [CGDirectDisplayID: Lauf] = [:]
 
-    func blenden(_ datei: URL, auf s: NSScreen, setzen: @escaping @MainActor () -> Void) {
-        guard let nr = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { setzen(); return }
+    /// Nimmt eine laufende Blende weg, bevor sie ihr Bild aufhängt.
+    func abbrechen(_ s: NSScreen) {
+        guard let nr = nummer(s), let lauf = laeufe.removeValue(forKey: nr) else { return }
+        lauf.fenster.orderOut(nil)
+    }
+
+    private func nummer(_ s: NSScreen) -> CGDirectDisplayID? { s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID }
+
+    func blenden(_ datei: URL, _ art: Uebergang, auf s: NSScreen, setzen: @escaping @MainActor () -> Void) {
+        guard let nr = nummer(s) else { setzen(); return }
         if laeufe[nr]?.datei == datei { return }
         let lauf: Lauf
         if let da = laeufe[nr] { da.datei = datei; lauf = da } else { lauf = Lauf(fenster(s), datei); laeufe[nr] = lauf }
         let groesse = CGSize(width: s.frame.width * s.backingScaleFactor, height: s.frame.height * s.backingScaleFactor)
         Task {
-            let bild = await Task.detached(priority: .userInitiated) { () -> CGImage? in
-                guard let m = Pruefung.masse(datei), let d = try? Data(contentsOf: datei) else { return nil }
-                return Pruefung.bild(d, kante: Rahmen.kante(m, fuellt: groesse))
-            }.value
+            let bild = await Leinwand.laden(datei, fuellt: groesse, weich: art == .scharfstellen)
             // Inzwischen kann schon das nächste Bild dran sein.
             guard laeufe[nr] === lauf, lauf.datei == datei else { return }
             if let bild, let wurzel = lauf.fenster.contentView?.layer {
-                einblenden(bild, wurzel)
-                try? await Task.sleep(for: .seconds(Self.dauer))
+                einblenden(bild, art, wurzel)
+                try? await Task.sleep(for: .seconds(art.dauer))
                 guard laeufe[nr] === lauf, lauf.datei == datei else { return }
             }
             setzen()
@@ -41,17 +45,14 @@ final class Blende {
         }
     }
 
-    private func einblenden(_ bild: CGImage, _ wurzel: CALayer) {
+    private func einblenden(_ bild: Leinwand, _ art: Uebergang, _ wurzel: CALayer) {
         let l = CALayer()
         l.frame = wurzel.bounds
-        l.contents = bild
+        l.contents = bild.scharf
         l.contentsGravity = .resizeAspectFill
         l.masksToBounds = true
-        let a = CABasicAnimation(keyPath: "opacity")
-        a.fromValue = 0; a.toValue = 1; a.duration = Self.dauer
-        a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        l.add(a, forKey: "blende")
         wurzel.addSublayer(l)
+        Einblendung.zeigen(l, art, weich: bild.weich)
     }
 
     private func fenster(_ s: NSScreen) -> NSWindow {
@@ -63,6 +64,19 @@ final class Blende {
         f.setFrame(s.frame, display: true)
         f.orderFrontRegardless()
         return f
+    }
+}
+
+/// Bild in Anzeigegröße, auf Wunsch mit einer unscharfen Fassung; entsteht abseits des Hauptthreads.
+struct Leinwand: Sendable {
+    let scharf: CGImage
+    let weich: CGImage?
+
+    static func laden(_ datei: URL, fuellt groesse: CGSize, hoechstens: Int = .max, weich: Bool) async -> Leinwand? {
+        await Task.detached(priority: .userInitiated) {
+            guard let m = Pruefung.masse(datei), let d = try? Data(contentsOf: datei), let scharf = Pruefung.bild(d, kante: min(hoechstens, Rahmen.kante(m, fuellt: groesse))) else { return nil }
+            return Leinwand(scharf: scharf, weich: weich ? Pruefung.bild(d, kante: 640).flatMap(Rahmen.weichgezeichnet) : nil)
+        }.value
     }
 }
 

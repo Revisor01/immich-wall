@@ -43,11 +43,16 @@ public struct Zugang: Equatable, Sendable {
         let privat: [(String, String?)] = []
         #endif
         let zeilen = ([("IMMICH_URL", immichURL?.absoluteString), ("IMMICH_API_KEY", immichSchluessel)] + privat).compactMap { k, w in w.map { "\(k)=\($0)\n" } }
-        if fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
-        guard !zeilen.isEmpty else { return }
+        guard !zeilen.isEmpty else {
+            if fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
+            return
+        }
         try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         // Rechte schon beim Anlegen, damit die Schlüssel nie für andere lesbar sind.
-        guard fm.createFile(atPath: url.path, contents: Data(zeilen.joined().utf8), attributes: [.posixPermissions: 0o600]) else { throw Fehler("Die Zugangsdaten ließen sich nicht speichern.") }
+        let neben = url.appendingPathExtension("neu")
+        guard fm.createFile(atPath: neben.path, contents: Data(zeilen.joined().utf8), attributes: [.posixPermissions: 0o600]) else { throw Fehler("Die Zugangsdaten ließen sich nicht speichern.") }
+        // Erst tauschen, wenn die neue Datei steht, sonst wäre bei voller Platte auch der alte Zugang weg.
+        guard rename(neben.path, url.path) == 0 else { try? fm.removeItem(at: neben); throw Fehler("Die Zugangsdaten ließen sich nicht speichern.") }
     }
 
     public static func aus(_ text: String) -> Zugang {

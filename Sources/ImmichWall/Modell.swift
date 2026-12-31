@@ -6,23 +6,6 @@ import ImmichWallKern
 
 @MainActor
 final class Modell: ObservableObject {
-    struct Gemerkt: Codable {
-        var bild: Bild
-        /// Nur dann nimmt die App den Favoriten beim Entmerken wieder zurück.
-        var favoritGesetzt = false
-    }
-
-    struct Stand: Codable {
-        var verlauf: [Bild] = []
-        var stelle = 0
-        var gesperrt: Set<String> = []
-        var gezeigt: [String] = []
-        var letzterWechsel: Date?
-        var pause = false
-        /// Dateiname im Merkordner zu Original; optional, damit ältere Stände lesbar bleiben.
-        var gemerkt: [String: Gemerkt]?
-    }
-
     @Published var einstellungen: Einstellungen { didSet { if einstellungen != oldValue { geaendert(oldValue) } } }
     @Published private(set) var stand: Stand { didSet { speichern(stand, "stand"); weckerStellen() } }
     @Published private(set) var laedt = false { didSet { leiste.laedt = laedt } }
@@ -37,7 +20,7 @@ final class Modell: ObservableObject {
     @Published private(set) var flaeche = CGSize(width: 16, height: 9)
     @Published private(set) var schirmzahl = NSScreen.screens.count
     @Published private(set) var heute = Kirchenjahr.heute()
-    @Published private(set) var alben: [Album] = []
+    @Published private(set) var alben: [Album]?
     @Published private(set) var albenMeldung: String?
     @Published private(set) var personen: [Person]?
     @Published private(set) var personenMeldung: String?
@@ -70,14 +53,26 @@ final class Modell: ObservableObject {
         zugang = z
         quellen = Quellen(zugang: z, ablage: ablage)
         einstellungen = Self.laden("einstellungen") ?? .neu(immich: z.hatImmich)
-        var s: Stand = Self.laden("stand") ?? Stand()
+        stand = Self.laden("stand") ?? Stand()
+    }
+
+    /// Erst nach `ordnerOeffnen`: vorher sind Bilder aus dem gewählten Ordner für die App unsichtbar.
+    private func verlaufPruefen() {
+        let fm = FileManager.default
+        var s = stand
         s.verlauf.removeAll { !$0.ueberall.allSatisfy { fm.fileExists(atPath: $0.datei.path) } }
         s.stelle = min(max(0, s.stelle), max(0, s.verlauf.count - 1))
-        stand = s
+        if s != stand { stand = s }
+        // Nach Abbruch oder Beenden beim Laden bleiben Dateien übrig, die kein Eintrag mehr nennt.
+        let bilder = s.verlauf.flatMap(\.ueberall), da = Set(bilder.map(\.datei.lastPathComponent)), rahmen = Set(bilder.map { Rahmen.vorsatz($0.datei) })
+        func inhalt(_ o: URL) -> [URL] { (try? fm.contentsOfDirectory(at: o, includingPropertiesForKeys: [.isDirectoryKey])) ?? [] }
+        for u in inhalt(ablage) where !u.hasDirectoryPath && !da.contains(u.lastPathComponent) { try? fm.removeItem(at: u) }
+        for u in inhalt(rahmenOrdner) where !rahmen.contains(where: { u.lastPathComponent.hasPrefix($0) }) { try? fm.removeItem(at: u) }
     }
 
     func starten() {
         ordnerOeffnen()
+        verlaufPruefen()
         vorschauLaden()
         kuerzelAnmelden()
         // Jede Minute nachsehen statt langer Uhr: übersteht Ruhezustand und Zeitumstellung.
@@ -195,7 +190,7 @@ final class Modell: ObservableObject {
         let aussen = ecke.rechts ? schirme.max { $0.frame.maxX < $1.frame.maxX } : schirme.min { $0.frame.minX < $1.frame.minX }
         schild.zeigen(schirme.enumerated().map { i, s in
             (s, gestreckt && s != aussen ? nil : einstellungen.beschriftung.auswahl(bild(i)?.fuersSchild), kleine.indices.contains(i) ? kleine[i] : nil)
-        }, wahl: einstellungen.beschriftung, weich: einstellungen.ueberblenden || einstellungen.bewegung != .aus)
+        }, wahl: einstellungen.beschriftung, weich: uebergang != .ohne)
     }
 
     // MARK: Bewegung
@@ -225,8 +220,11 @@ final class Modell: ObservableObject {
             guard let datei = ganz ? b.datei : wand(b, s) else { return (s, nil) }
             return (s, Buehne.Szene(datei: datei, flaeche: ganz ? CGRect(x: g.minX - s.frame.minX, y: g.minY - s.frame.minY, width: g.width, height: g.height) : lage,
                                     skala: s.backingScaleFactor, zoom: gestreckt && !ganz ? 0 : einstellungen.bewegung.zoom, schwenk: !gestreckt))
-        }, laeuft: bewegungRuht == nil)
+        }, uebergang, laeuft: bewegungRuht == nil)
     }
+
+    /// Aus dem Bild abgeleitet, damit alle Bildschirme denselben zeigen.
+    private var uebergang: Uebergang { einstellungen.uebergang.gewaehlt(saat: haupt?.datei.lastPathComponent ?? "", bewegungReduzieren: Einblendung.bewegungReduzieren) }
 
     /// Bild im Menü: auf dem gewählten Bildschirm.
     var aktuelles: Bild? { bild(gewaehlt).map { $0.alle[min(gewaehltesTeil, $0.alle.count - 1)] } }
@@ -266,7 +264,8 @@ final class Modell: ObservableObject {
 
     func niewieder() {
         guard let b = aktuelles, !laedt else { return }
-        stand.gesperrt.insert(b.id)
+        // Gemerkte Bilder haben eine eigene Kennung, gesperrt ist auch das Original.
+        stand.gesperrt.formUnion([b.id, b.ursprungId].compactMap { $0 })
         leiste.zeigen(.gesperrt)
         // Hängen mehrere Bilder, wird nur dieses eine ersetzt.
         if (haupt?.ueberall.count ?? 0) > 1 { ersetzen(b); return }
@@ -282,7 +281,7 @@ final class Modell: ObservableObject {
         do {
             if let p = gemerktPfad { try entmerken(b, p); leiste.zeigen(.herzWeg) } else {
                 try FileManager.default.createDirectory(at: gemerktOrdner, withIntermediateDirectories: true)
-                let name = b.datei.lastPathComponent
+                let name = Stand.freierName(b.datei.lastPathComponent) { FileManager.default.fileExists(atPath: gemerktOrdner.appendingPathComponent($0).path) }
                 try FileManager.default.copyItem(at: b.datei, to: gemerktOrdner.appendingPathComponent(name))
                 eintragen(b, name)
                 leiste.zeigen(.herz)
@@ -295,7 +294,8 @@ final class Modell: ObservableObject {
         stand.gemerkt = (stand.gemerkt ?? [:]).merging([name: Gemerkt(bild: b.allein)]) { $1 }
         guard let id = b.immichId else { return }
         immichAuftrag { [weak self] in
-            if try await self?.quellen.favorit(id, true) == true { self?.stand.gemerkt?[name]?.favoritGesetzt = true }
+            guard let self, try await quellen.favorit(id, true) else { return }
+            if stand.gemerkt?[name] != nil { stand.gemerkt?[name]?.favoritGesetzt = true } else { verspaetet.insert(id) }
         }
     }
 
@@ -309,15 +309,16 @@ final class Modell: ObservableObject {
             setzen()
         }
         try FileManager.default.trashItem(at: p, resultingItemURL: nil)
-        let name = p.lastPathComponent
+        guard let e = stand.gemerkt?.removeValue(forKey: p.lastPathComponent), let id = e.bild.immichId else { return }
         immichAuftrag { [weak self] in
-            guard let self else { return }
-            let e = stand.gemerkt?.removeValue(forKey: name)
-            if e?.favoritGesetzt == true, let id = e?.bild.immichId { try await quellen.favorit(id, false) }
+            guard let self, verspaetet.remove(id) != nil || e.favoritGesetzt else { return }
+            try await quellen.favorit(id, false)
         }
     }
 
     private var letzterAuftrag: Task<Void, Never>?
+    /// Favoriten, die erst ankamen, als das Bild schon wieder entmerkt war.
+    private var verspaetet: Set<String> = []
 
     /// Nacheinander, damit schnelles An und Aus in der richtigen Reihenfolge bei Immich ankommt.
     private func immichAuftrag(_ tun: @escaping @MainActor () async throws -> Void) {
@@ -337,8 +338,7 @@ final class Modell: ObservableObject {
 
     private func merkenPruefen() {
         guard let b = aktuelles else { gemerktPfad = nil; return }
-        let ziel = gemerktOrdner.appendingPathComponent(b.datei.lastPathComponent)
-        gemerktPfad = FileManager.default.fileExists(atPath: ziel.path) ? ziel : nil
+        gemerktPfad = stand.merkname(b).map { gemerktOrdner.appendingPathComponent($0) }.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
     }
 
     private var rasterWarten: Task<Void, Never>?
@@ -450,6 +450,8 @@ final class Modell: ObservableObject {
                 fruehestens = Date().addingTimeInterval(300)
                 leiste.zeigen(.fehler)
                 weckerStellen()
+                // Ein gesperrtes Bild verschwindet auch, wenn kein neues kommt; ohne Verlauf bliebe der Schreibtisch leer.
+                if let entsorgen, haupt != nil { setzen(); loeschen(entsorgen) }
                 vorschauLaden()
             }
         }
@@ -469,9 +471,13 @@ final class Modell: ObservableObject {
             guard let b = bild(i) else { continue }
             guard let datei = wand(b, s) else { einpassen(b, s); continue }
             // Mit Bewegung blendet schon die Bühne.
-            if weich, einstellungen.ueberblenden, einstellungen.bewegung == .aus, NSWorkspace.shared.desktopImageURL(for: s) != datei {
-                blende.blenden(datei, auf: s) { [weak self] in self?.aufhaengen(datei, s) }
-            } else { aufhaengen(datei, s) }
+            if weich, uebergang != .ohne, einstellungen.bewegung == .aus, NSWorkspace.shared.desktopImageURL(for: s) != datei {
+                blende.blenden(datei, uebergang, auf: s) { [weak self] in self?.aufhaengen(datei, s) }
+            } else {
+                // Sonst hängte eine noch laufende Blende gleich wieder das vorige Bild auf.
+                blende.abbrechen(s)
+                aufhaengen(datei, s)
+            }
         }
     }
 
@@ -483,9 +489,9 @@ final class Modell: ObservableObject {
 
     private func rahmenDatei(_ b: Bild, _ s: NSScreen) -> URL {
         let w = Int(s.frame.width * s.backingScaleFactor), h = Int(s.frame.height * s.backingScaleFactor)
-        let name = "\(b.datei.deletingPathExtension().lastPathComponent)@\(w)x\(h)"
+        let name = "\(Rahmen.vorsatz(b.datei))\(w)x\(h)"
         // Aus welchen Bildern das Raster besteht, steckt als Prüfzahl im Namen.
-        let mehr = b.alle.count > 1 ? "-r\(einstellungen.rasterFugen ? "f" : "")\(b.alle.flatMap { Array($0.datei.lastPathComponent.utf8) }.reduce(UInt64(5381)) { $0 &* 33 &+ UInt64($1) })" : ""
+        let mehr = b.alle.count > 1 ? "-r\(einstellungen.rasterFugen ? "f" : "")\(pruefzahl(b.alle.map(\.datei.path).joined(separator: "|")))" : ""
         guard gestreckt else { return rahmenOrdner.appendingPathComponent("\(name)\(mehr).jpg") }
         let g = gesamt, a = Rahmen.ausschnitt(s.frame, in: g, skala: s.backingScaleFactor)
         return rahmenOrdner.appendingPathComponent("\(name)+\(Int(a.minX))+\(Int(a.minY))+\(Int(g.width))x\(Int(g.height))\(mehr).jpg")
@@ -529,13 +535,12 @@ final class Modell: ObservableObject {
         }
     }
 
-    /// Löscht nur selbst geladene Dateien, nie Bilder aus dem Ordner des Nutzers.
+    /// Löscht nur selbst geladene Dateien und eingepasste Fassungen, nie Bilder aus dem Ordner des Nutzers.
     private func loeschen(_ b: Bild) {
         if b.ueberall.count > 1 { b.ueberall.forEach { loeschen($0.allein) }; return }
-        guard b.datei.deletingLastPathComponent().standardizedFileURL == ablage.standardizedFileURL,
-              !stand.verlauf.contains(where: { $0.ueberall.contains { $0.datei == b.datei } }) else { return }
-        try? FileManager.default.removeItem(at: b.datei)
-        let vorn = b.datei.deletingPathExtension().lastPathComponent + "@"
+        guard !stand.verlauf.contains(where: { $0.ueberall.contains { $0.datei == b.datei } }) else { return }
+        if b.datei.deletingLastPathComponent().standardizedFileURL == ablage.standardizedFileURL { try? FileManager.default.removeItem(at: b.datei) }
+        let vorn = Rahmen.vorsatz(b.datei)
         for u in (try? FileManager.default.contentsOfDirectory(at: rahmenOrdner, includingPropertiesForKeys: nil)) ?? [] where u.lastPathComponent.hasPrefix(vorn) { try? FileManager.default.removeItem(at: u) }
     }
 
@@ -575,12 +580,14 @@ final class Modell: ObservableObject {
         #if UNSPLASH
         if neu.hatUnsplash, neu.unsplashSchluessel != zugang.unsplashSchluessel { try await probe.unsplashPruefen() }
         #endif
+        try Task.checkCancellation()
         try neu.sichern()
+        let erster = neu.hatImmich && !zugang.hatImmich && stand.verlauf.isEmpty
         zugang = neu
         quellen = probe
-        alben = []; personen = nil; gesichter = [:]
+        alben = nil; personen = nil; gesichter = [:]
         fruehestens = .distantPast
-        if stand.verlauf.isEmpty { einstellungen = .neu(immich: neu.hatImmich) }
+        if erster { einstellungen.motivwahl = .zufall; einstellungen.menschen = .egal }
         nachsehen()
     }
 
@@ -594,7 +601,7 @@ final class Modell: ObservableObject {
     #endif
 
     func albenLaden() {
-        guard alben.isEmpty else { return }
+        guard alben == nil else { return }
         albenMeldung = nil
         Task { do { alben = try await quellen.alben() } catch { albenMeldung = error.localizedDescription } }
     }

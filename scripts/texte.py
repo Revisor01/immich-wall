@@ -6,7 +6,7 @@ wurzel = Path(__file__).resolve().parent.parent
 privat = "--unsplash" in sys.argv
 sdk = subprocess.run(["xcrun", "--show-sdk-path"], capture_output=True, text=True, check=True).stdout.strip()
 with tempfile.TemporaryDirectory() as t:
-    grund = ["xcrun", "swiftc", "-sdk", sdk, "-target", "arm64-apple-macosx15.0", "-swift-version", "5", "-parse-as-library", "-wmo", "-c", "-I", t, "-emit-localized-strings", *(["-DUNSPLASH"] if privat else [])]
+    grund = ["xcrun", "swiftc", "-sdk", sdk, "-target", "arm64-apple-macosx15.0", "-swift-version", "6", "-parse-as-library", "-wmo", "-c", "-I", t, "-emit-localized-strings", *(["-DUNSPLASH"] if privat else [])]
     for modul in ("ImmichWallKern", "ImmichWall"):
         quellen = sorted(glob.glob(str(wurzel / "Sources" / modul / "*.swift")))
         subprocess.run([*grund, "-module-name", modul, "-emit-module", "-emit-module-path", f"{t}/{modul}.swiftmodule", "-emit-localized-strings-path", f"{t}/{modul}", "-o", f"{t}/{modul}.o", *quellen], check=True, capture_output=True)

@@ -93,8 +93,10 @@ public struct Angaben: Codable, Equatable, Sendable {
 
 public struct Fehler: LocalizedError, Equatable {
     public let text: String
+    /// Die Quelle antwortet, hat aber nichts Passendes: ein neuer Versuch mit anderem Los lohnt sich.
+    let leer: Bool
     public var errorDescription: String? { text }
-    public init(_ text: String.LocalizationValue) { self.text = String(localized: text) }
+    public init(_ text: String.LocalizationValue, leer: Bool = false) { self.text = String(localized: text); self.leer = leer }
 }
 
 public struct Album: Codable, Identifiable, Equatable, Sendable {
@@ -184,13 +186,19 @@ public final class Quellen: Sendable {
         var a = auswahl, liste: [Bild] = []
         // Personen und Alben werden je Abfrage neu gelost, kleinere Häppchen mischen sie im Raster.
         let gemischt = [.personen, .alben].contains(a.einstellungen.motivwahl), happen = gemischt ? max(1, (anzahl + 2) / 3) : anzahl
-        for _ in 0..<(anzahl == 1 ? 1 : gemischt ? 6 : 3) where liste.count < anzahl {
+        var letzter: Error?
+        for _ in 0..<(gemischt ? 6 : anzahl == 1 ? 1 : 3) where liste.count < anzahl {
             do {
                 let mehr = try await holen(a, min(happen, anzahl - liste.count))
                 liste += mehr
                 a.gesperrt.formUnion(mehr.map(\.id)); a.meiden.formUnion(mehr.map(\.id))
-            } catch is CancellationError { throw CancellationError() } catch { if liste.isEmpty { throw error }; if !gemischt { break } }
+            } catch is CancellationError { throw CancellationError() } catch {
+                if liste.isEmpty, !gemischt || (error as? Fehler)?.leer != true { throw error }
+                letzter = error
+                if !gemischt { break }
+            }
         }
+        if liste.isEmpty, let letzter { throw letzter }
         return liste
     }
 
@@ -235,7 +243,11 @@ public final class Quellen: Sendable {
     // MARK: Immich
 
     /// Meldet sich mit diesen Daten bei Immich an, bevor sie gespeichert werden.
-    public func immichPruefen() async throws { _ = try await immich("search/random", ["size": 1]) }
+    public func immichPruefen() async throws {
+        let d = try await immich("search/random", ["size": 1])
+        // Anmeldeseiten vor dem Server antworten auch mit 200.
+        guard (try? JSONDecoder().decode([ImmichBild].self, from: d)) != nil else { throw Fehler("Unter dieser Adresse antwortet kein Immich.") }
+    }
 
     func immich(_ pfad: String, _ koerper: [String: Any]? = nil, methode: String = "POST") async throws -> Data {
         guard let basis = zugang.immichURL, let s = zugang.immichSchluessel else { throw Fehler("Für Immich fehlt der Zugang, du kannst ihn in den Einstellungen eintragen.") }
@@ -309,13 +321,22 @@ public final class Quellen: Sendable {
         while fertig.count < anzahl, !offen.isEmpty {
             let gruppe = offen.prefix(min(4, anzahl - fertig.count))
             offen = offen.dropFirst(gruppe.count)
-            fertig += try await withThrowingTaskGroup(of: Bild?.self) { g in
-                for b in gruppe { g.addTask { try await self.laden(b, motiv: nachMotiv ? motiv : nil, a) } }
-                return try await g.reduce(into: []) { if let b = $1 { $0.append(b) } }
-            }
+            do { fertig += try await Self.zugleich(gruppe) { try await self.laden($0, motiv: nachMotiv ? motiv : nil, a) } } catch { if fertig.isEmpty || error is CancellationError { throw error }; break }
         }
         guard fertig.isEmpty else { return fertig }
-        throw Fehler(nachMotiv ? "In Immich passt gerade kein Foto zu „\(motiv)“." : "In Immich passt gerade kein Foto zu deiner Auswahl.")
+        throw Fehler(nachMotiv ? "In Immich passt gerade kein Foto zu „\(motiv)“." : "In Immich passt gerade kein Foto zu deiner Auswahl.", leer: true)
+    }
+
+    /// Ein einzelnes defektes Foto zählt nicht; scheitern alle, liegt es am Dienst.
+    static func zugleich<T: Sendable>(_ gruppe: some Collection<T>, _ tun: @escaping @Sendable (T) async throws -> Bild?) async throws -> [Bild] {
+        let ergebnisse = await withTaskGroup(of: Result<Bild?, Error>.self) { g in
+            for b in gruppe { g.addTask { do { return .success(try await tun(b)) } catch { return .failure(error) } } }
+            return await g.reduce(into: []) { $0.append($1) }
+        }
+        try Task.checkCancellation()
+        let gut = ergebnisse.compactMap { try? $0.get() }
+        if gut.isEmpty, case .failure(let e)? = ergebnisse.first { throw e }
+        return gut.compactMap { $0 }
     }
 
     /// Prüft ein Foto und lädt es in voller Größe; nil heißt: passt nicht.
@@ -327,7 +348,7 @@ public final class Quellen: Sendable {
         }
         guard let vorschau = Pruefung.bild(try await immich("assets/\(b.id)/thumbnail?size=preview")),
               a.einstellungen.helligkeit.passt(Pruefung.helligkeit(vorschau), systemDunkel: a.systemDunkel),
-              Pruefung.guete(vorschau) > 0,
+              Pruefung.guete(vorschau) ?? 1 > 0,
               !ohneMenschen || !Pruefung.zeigtMenschen(vorschau) else { return nil }
         let daten = try await immich("assets/\(b.id)/thumbnail?size=fullsize")
         let datei = try ablegen(daten, id: b.id, endung: Self.endung(daten))
@@ -381,7 +402,7 @@ public final class Quellen: Sendable {
             .filter { arten.contains($0.pathExtension.lowercased()) }
         guard !dateien.isEmpty else { throw Fehler(art == .gemerkt ? "Du hast noch kein Bild gemerkt." : "Im gewählten Ordner liegen keine Bilder.") }
         // Ein kleiner Ordner darf sich wiederholen.
-        let erlaubt = dateien.filter { !a.gesperrt.contains($0.path) }, neue = erlaubt.filter { !a.meiden.contains($0.path) }
+        let erlaubt = dateien.filter { !a.gesperrt.contains($0.path) && !(art == .gemerkt && a.gemerkt[$0.lastPathComponent].map { a.gesperrt.contains($0.id) } ?? false) }, neue = erlaubt.filter { !a.meiden.contains($0.path) }
         var fertig: [Bild] = []
         for u in (neue.isEmpty ? erlaubt : neue).shuffled().prefix(40) where fertig.count < anzahl {
             guard let (b, h) = Pruefung.masse(u), a.quer ? b > h : a.einstellungen.format == .hoch ? h > b : true, let d = try? Data(contentsOf: u), let klein = Pruefung.bild(d, kante: 256),
@@ -409,16 +430,31 @@ public final class Quellen: Sendable {
         kopf.forEach { r.setValue($1, forHTTPHeaderField: $0) }
         if let koerper { r.httpMethod = methode; r.httpBody = try JSONSerialization.data(withJSONObject: koerper) }
         let daten: Data, antwort: URLResponse
-        do { (daten, antwort) = try await netz.data(for: r) } catch let e as URLError {
+        do { (daten, antwort) = try await netz.data(for: r, delegate: Umleitung()) } catch let e as URLError {
             if e.code == .cancelled { throw CancellationError() }
             throw Fehler(e.code == .notConnectedToInternet ? "Kein Internet." : "\(dienst) ist nicht erreichbar.")
         }
         let status = (antwort as? HTTPURLResponse)?.statusCode ?? 0
         switch status {
         case 200..<300: return daten
+        case 300..<400:
+            let ziel = (antwort as? HTTPURLResponse)?.value(forHTTPHeaderField: "Location").flatMap { URL(string: $0, relativeTo: url)?.absoluteURL }
+            throw Fehler("Die Adresse leitet weiter nach \([ziel?.scheme, ziel?.host()].compactMap { $0 }.joined(separator: "://")). Trage sie so in den Einstellungen ein.")
         case 401: throw Fehler("\(dienst) lehnt den Zugang ab.")
         case 403 where dienst != "Immich", 429: throw Fehler("\(dienst) erlaubt gerade keine weiteren Abfragen.")
         default: throw Fehler("\(dienst) antwortet mit Fehler \(status).")
         }
+    }
+}
+
+/// URLSession gäbe den API-Schlüssel an jeden Server weiter, auf den umgeleitet wird, und machte aus POST ein GET.
+final class Umleitung: NSObject, URLSessionTaskDelegate {
+    static func erlaubt(_ alt: URLRequest?, _ neu: URLRequest) -> Bool {
+        guard let alt, alt.value(forHTTPHeaderField: "x-api-key") != nil else { return true }
+        return alt.url?.host()?.lowercased() == neu.url?.host()?.lowercased() && alt.httpMethod == neu.httpMethod && !(alt.url?.scheme == "https" && neu.url?.scheme != "https")
+    }
+
+    func urlSession(_: URLSession, task: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse, newRequest neu: URLRequest) async -> URLRequest? {
+        Self.erlaubt(task.originalRequest, neu) ? neu : nil
     }
 }

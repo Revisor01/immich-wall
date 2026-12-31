@@ -54,11 +54,8 @@ public struct Heute: Equatable, Sendable {
 }
 
 public enum Kirchenjahr {
-    static let kalender: Calendar = {
-        var k = Calendar(identifier: .gregorian)
-        k.timeZone = .current
-        return k
-    }()
+    /// Jedes Mal neu, weil ein gespeicherter Kalender nach einer Reise in der alten Zeitzone bliebe.
+    static var kalender: Calendar { Calendar(identifier: .gregorian) }
 
     static func datum(_ jahr: Int, _ monat: Int, _ tag: Int) -> Date {
         kalender.date(from: DateComponents(year: jahr, month: monat, day: tag))!

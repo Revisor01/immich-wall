@@ -36,6 +36,7 @@ struct EinstellungenAnsicht: View {
         }
     }
     @State private var bereich = Bereich.bilder
+    @State private var probe = 0
 
     var body: some View {
         NavigationSplitView {
@@ -54,7 +55,7 @@ struct EinstellungenAnsicht: View {
                     switch bereich {
                     case .bilder: if !modell.eingerichtet { einrichten }; motive; if modell.einstellungen.motivwahl.istMotiv { quellen }; filter
                     case .anordnung: raster; groesse; bildschirme
-                    case .wechsel: zeitplan; bewegung
+                    case .wechsel: zeitplan; uebergang; bewegung
                     case .beschriftung: beschriftung
                     case .allgemein: allgemein; zugaenge; kuerzel
                     case .ueber: ueber
@@ -309,9 +310,24 @@ struct EinstellungenAnsicht: View {
         }
     }
 
+    private var uebergang: some View {
+        Section("Übergang") {
+            Picker(selection: $modell.einstellungen.uebergang) { ForEach(Uebergang.allCases, id: \.self) { Text($0.name) } } label: {
+                Text("Neues Bild erscheint")
+                if Einblendung.bewegungReduzieren, !modell.einstellungen.uebergang.ruhig { Text("In macOS ist „Bewegung reduzieren“ an, deshalb laufen nur ruhige Übergänge.") }
+            }
+            if modell.einstellungen.uebergang != .ohne {
+                Button { probe += 1 } label: {
+                    UebergangVorschau(art: modell.einstellungen.uebergang, bild: modell.vorschau, mal: probe)
+                        .aspectRatio(16 / 10, contentMode: .fit).frame(width: 240).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain).help("Anklicken spielt den Übergang noch einmal").accessibilityLabel("Übergang abspielen")
+            }
+        }
+    }
+
     private var bewegung: some View {
         Section("Bewegung") {
-            if modell.einstellungen.bewegung == .aus { Toggle("Weich überblenden", isOn: $modell.einstellungen.ueberblenden) }
             Picker("Bewegung im Bild", selection: $modell.einstellungen.bewegung) { ForEach(Bewegung.allCases, id: \.self) { Text($0.name) } }
             if modell.einstellungen.bewegung != .aus {
                 Toggle(isOn: $modell.einstellungen.bewegungImAkku) {
@@ -394,7 +410,7 @@ struct EinstellungenAnsicht: View {
 
     private func ordnerWaehlen() {
         let p = NSOpenPanel()
-        p.canChooseDirectories = true; p.canChooseFiles = false; p.prompt = "Auswählen"
+        p.canChooseDirectories = true; p.canChooseFiles = false; p.prompt = String(localized: "Auswählen")
         if p.runModal() == .OK, let u = p.url { modell.ordnerSetzen(u) }
     }
 }
@@ -450,14 +466,15 @@ struct AlbenAuswahl: View {
     @Environment(\.dismiss) private var schliessen
     @State private var suche = ""
 
-    private var treffer: [Album] { suche.isEmpty ? modell.alben : modell.alben.filter { $0.albumName.localizedCaseInsensitiveContains(suche) } }
+    private var treffer: [Album] { (modell.alben ?? []).filter { suche.isEmpty || $0.albumName.localizedCaseInsensitiveContains(suche) } }
 
     var body: some View {
         VStack(spacing: 0) {
             TextField("Album suchen", text: $suche).textFieldStyle(.roundedBorder).padding(16)
             Group {
                 if let m = modell.albenMeldung { ContentUnavailableView("Alben nicht geladen", systemImage: "wifi.slash", description: Text(m)) }
-                else if modell.alben.isEmpty { ProgressView().frame(maxHeight: .infinity) }
+                else if modell.alben == nil { ProgressView().frame(maxHeight: .infinity) }
+                else if modell.alben?.isEmpty == true { ContentUnavailableView("Noch keine Alben", systemImage: "rectangle.stack", description: Text("Lege in Immich ein Album an, dann steht es hier.")) }
                 else if treffer.isEmpty { ContentUnavailableView.search(text: suche) }
                 else {
                     List(treffer) { a in
