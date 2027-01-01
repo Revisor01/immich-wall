@@ -124,6 +124,8 @@ public struct Auswahl: Sendable {
     public var einstellungen: Einstellungen
     public var heute: Heute
     public var systemDunkel: Bool
+    public var jetzt = Date()
+    var abends: Bool { Tageslicht.abends(jetzt) }
     public var bildschirmbreite: Int
     /// Gesperrte und zuletzt gezeigte Bilder.
     public var meiden: Set<String>
@@ -168,7 +170,7 @@ public final class Quellen: Sendable {
         switch e.motivwahl {
         case .personen: return e.personen.isEmpty ? [] : [.immich]
         case .alben: return e.alben.isEmpty ? [] : [.immich]
-        case .zufall: return [.immich]
+        case .rueckblick, .zufall: return [.immich]
         case .sammlungen: return e.sammlungen.contains(where: \.an) ? [.unsplash] : []
         case .kirchenjahr, .eigene, .beides: break
         }
@@ -185,7 +187,7 @@ public final class Quellen: Sendable {
     public func neue(_ auswahl: Auswahl, anzahl: Int = 1) async throws -> [Bild] {
         var a = auswahl, liste: [Bild] = []
         // Personen und Alben werden je Abfrage neu gelost, kleinere Häppchen mischen sie im Raster.
-        let gemischt = [.personen, .alben].contains(a.einstellungen.motivwahl), happen = gemischt ? max(1, (anzahl + 2) / 3) : anzahl
+        let gemischt = [.personen, .alben, .rueckblick].contains(a.einstellungen.motivwahl), happen = gemischt ? max(1, (anzahl + 2) / 3) : anzahl
         var letzter: Error?
         for _ in 0..<(gemischt ? 6 : anzahl == 1 ? 1 : 3) where liste.count < anzahl {
             do {
@@ -292,6 +294,8 @@ public final class Quellen: Sendable {
 
     static func suche(_ e: Einstellungen) -> [String: Any] {
         var frage: [String: Any] = ["type": "IMAGE", "withExif": true, "size": e.motivwahl.istMotiv ? 120 : 250]
+        if e.nurFavoriten { frage["isFavorite"] = true }
+        frage.merge(Fenster.jahre(e.jahrVon, e.jahrBis).frage) { $1 }
         // Mehrere Alben oder Personen in einer Anfrage hieße „in allen zugleich“.
         if e.motivwahl == .alben, let album = e.alben.randomElement() { frage["albumIds"] = [album.id] }
         // Immich führt manche Person doppelt; unter einem Namen zählt dann eine von beiden.
@@ -308,10 +312,12 @@ public final class Quellen: Sendable {
             struct Antwort: Decodable { struct Assets: Decodable { let items: [ImmichBild] }; let assets: Assets }
             frage["query"] = motiv
             treffer = try JSONDecoder().decode(Antwort.self, from: await immich("search/smart", frage)).assets.items
+        } else if a.einstellungen.motivwahl == .rueckblick {
+            treffer = try await rueckblick(a, frage)
         } else {
             treffer = try JSONDecoder().decode([ImmichBild].self, from: await immich("search/random", frage))
         }
-        let passende = treffer.filter { !a.gesperrt.contains($0.id) && Self.eignet($0, mindestbreite: a.mindestens, passt: a.passt) }
+        let passende = treffer.filter { Self.brauchbar($0, a) }
         let neue = passende.filter { !a.meiden.contains($0.id) }
         // Von einer Person oder in einem Album gibt es oft nur wenige Fotos, die dürfen sich wiederholen.
         let kandidaten = neue.isEmpty && !nachMotiv ? passende : neue
@@ -321,10 +327,43 @@ public final class Quellen: Sendable {
         while fertig.count < anzahl, !offen.isEmpty {
             let gruppe = offen.prefix(min(4, anzahl - fertig.count))
             offen = offen.dropFirst(gruppe.count)
-            do { fertig += try await Self.zugleich(gruppe) { try await self.laden($0, motiv: nachMotiv ? motiv : nil, a) } } catch { if fertig.isEmpty || error is CancellationError { throw error }; break }
+            do { fertig += try await Self.zugleich(gruppe) { try await self.laden($0, motiv: nachMotiv ? motiv : Self.vorJahren($0, a), a) } } catch { if fertig.isEmpty || error is CancellationError { throw error }; break }
         }
         guard fertig.isEmpty else { return fertig }
         throw Fehler(nachMotiv ? "In Immich passt gerade kein Foto zu „\(motiv)“." : "In Immich passt gerade kein Foto zu deiner Auswahl.", leer: true)
+    }
+
+    static func brauchbar(_ b: ImmichBild, _ a: Auswahl) -> Bool {
+        !a.gesperrt.contains(b.id) && eignet(b, mindestbreite: a.mindestens, passt: a.passt) && (a.einstellungen.motivwahl == .rueckblick || a.einstellungen.jahreszeit.passt(b.localDateTime))
+    }
+
+    /// Jahre, in denen nach Jahrestagen gesucht wird; ohne Eingrenzung die letzten dreißig.
+    static func rueckblickJahre(_ e: Einstellungen, heute: Int) -> [Int] {
+        let grenzen = [e.jahrVon, e.jahrBis].compactMap { $0 }, offen = heute - 30
+        let von = grenzen.count == 2 ? grenzen.min()! : e.jahrVon ?? offen, bis = min(heute - 1, grenzen.count == 2 ? grenzen.max()! : e.jahrBis ?? heute)
+        return von <= bis ? Array(von...bis) : []
+    }
+
+    /// Fotos vom selben Tag früherer Jahre; gibt der Tag nichts her, zählen drei Tage davor und danach mit.
+    private func rueckblick(_ a: Auswahl, _ frage: [String: Any]) async throws -> [ImmichBild] {
+        let jahre = Self.rueckblickJahre(a.einstellungen, heute: Calendar.current.component(.year, from: a.jetzt))
+        for umkreis in [0, 3] {
+            var gefunden: [ImmichBild] = []
+            for j in jahre.shuffled() {
+                guard let f = Fenster.jahrestag(a.jetzt, jahr: j, umkreis: umkreis) else { continue }
+                gefunden += try JSONDecoder().decode([ImmichBild].self, from: await immich("search/random", frage.merging(f.frage) { $1 })).filter { Self.brauchbar($0, a) }
+                // Genug frische Auswahl, die übrigen Jahre kommen beim nächsten Mal dran.
+                if gefunden.count(where: { !a.meiden.contains($0.id) }) >= 30 { break }
+            }
+            if !gefunden.isEmpty { return gefunden }
+        }
+        throw Fehler("Aus früheren Jahren gibt es um diesen Tag herum kein passendes Foto.")
+    }
+
+    static func vorJahren(_ b: ImmichBild, _ a: Auswahl) -> String? {
+        guard a.einstellungen.motivwahl == .rueckblick, let j = b.localDateTime.flatMap({ Int($0.prefix(4)) }) else { return nil }
+        let n = Calendar.current.component(.year, from: a.jetzt) - j
+        return n == 1 ? String(localized: "Vor einem Jahr") : String(localized: "Vor \(n) Jahren")
     }
 
     /// Ein einzelnes defektes Foto zählt nicht; scheitern alle, liegt es am Dienst.
@@ -347,7 +386,7 @@ public final class Quellen: Sendable {
             guard let gesichter = try JSONSerialization.jsonObject(with: await immich("faces?id=\(b.id)")) as? [Any], gesichter.isEmpty else { return nil }
         }
         guard let vorschau = Pruefung.bild(try await immich("assets/\(b.id)/thumbnail?size=preview")),
-              a.einstellungen.helligkeit.passt(Pruefung.helligkeit(vorschau), systemDunkel: a.systemDunkel),
+              a.einstellungen.helligkeit.passt(Pruefung.helligkeit(vorschau), systemDunkel: a.systemDunkel, abends: a.abends),
               Pruefung.guete(vorschau) ?? 1 > 0,
               !ohneMenschen || !Pruefung.zeigtMenschen(vorschau) else { return nil }
         let daten = try await immich("assets/\(b.id)/thumbnail?size=fullsize")
@@ -406,7 +445,7 @@ public final class Quellen: Sendable {
         var fertig: [Bild] = []
         for u in (neue.isEmpty ? erlaubt : neue).shuffled().prefix(40) where fertig.count < anzahl {
             guard let (b, h) = Pruefung.masse(u), a.quer ? b > h : a.einstellungen.format == .hoch ? h > b : true, let d = try? Data(contentsOf: u), let klein = Pruefung.bild(d, kante: 256),
-                  a.einstellungen.helligkeit.passt(Pruefung.helligkeit(klein), systemDunkel: a.systemDunkel) else { continue }
+                  a.einstellungen.helligkeit.passt(Pruefung.helligkeit(klein), systemDunkel: a.systemDunkel, abends: a.abends) else { continue }
             if art == .gemerkt, let original = a.gemerkt[u.lastPathComponent] { fertig.append(original.alsGemerkt(u)); continue }
             fertig.append(Bild(id: u.path, herkunft: art, datei: u, titel: u.deletingPathExtension().lastPathComponent, zeile: art == .gemerkt ? String(localized: "Gemerkt") : ordner.lastPathComponent, link: nil, motiv: nil))
         }

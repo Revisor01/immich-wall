@@ -7,6 +7,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Hinzugefügt
 
 - Neun Übergänge für neue Bilder: Überblenden, Über Schwarz, Scharfstellen, Heranholen, Wischen, Hereinschieben, Kreis, Jalousie und Kacheln, auf Wunsch jedes Mal ein anderer. Eine kleine Vorschau zeigt, wie es aussieht.
+- „Heute vor … Jahren“: Fotos vom selben Tag aus früheren Jahren.
+- Fotos nach Jahren und Jahreszeit eingrenzen, auf Wunsch nur Favoriten aus Immich.
+- Tagsüber helle, abends dunkle Bilder.
+- Bildauswahl mit Namen sichern und mit einem Klick wieder anwenden.
+- Im Fokus andere Bilder als sonst, über einen Fokusfilter in den Systemeinstellungen.
+- Aktionen für die App „Kurzbefehle“: nächstes und vorheriges Bild, merken, anhalten, Bildauswahl wechseln.
 
 ### Geändert
 

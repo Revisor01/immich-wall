@@ -37,6 +37,7 @@ struct EinstellungenAnsicht: View {
     }
     @State private var bereich = Bereich.bilder
     @State private var probe = 0
+    @State private var profilname = ""
 
     var body: some View {
         NavigationSplitView {
@@ -53,7 +54,7 @@ struct EinstellungenAnsicht: View {
                 }
                 Form {
                     switch bereich {
-                    case .bilder: if !modell.eingerichtet { einrichten }; motive; if modell.einstellungen.motivwahl.istMotiv { quellen }; filter
+                    case .bilder: if !modell.eingerichtet { einrichten }; motive; if modell.einstellungen.motivwahl.istMotiv { quellen }; filter; profile
                     case .anordnung: raster; groesse; bildschirme
                     case .wechsel: zeitplan; uebergang; bewegung
                     case .beschriftung: beschriftung
@@ -272,8 +273,58 @@ struct EinstellungenAnsicht: View {
                     if modell.einstellungen.menschen == .ohne { Text("Die Erkennung kann einzelne Personen übersehen.") }
                 }
             }
+            if ausImmich { aufnahmezeit }
             Picker("Helligkeit", selection: $modell.einstellungen.helligkeit) { ForEach(Helligkeit.allCases, id: \.self) { Text($0.name) } }
         }
+    }
+
+    private var ausImmich: Bool { Quellen.aktive(modell.einstellungen).contains(.immich) }
+
+    @ViewBuilder private var aufnahmezeit: some View {
+        Toggle("Nur Favoriten aus Immich", isOn: $modell.einstellungen.nurFavoriten)
+        jahr("Ab Jahr", $modell.einstellungen.jahrVon)
+        jahr("Bis Jahr", $modell.einstellungen.jahrBis)
+        if modell.einstellungen.motivwahl != .rueckblick {
+            Picker("Jahreszeit", selection: $modell.einstellungen.jahreszeit) { ForEach(Jahreszeit.allCases, id: \.self) { Text($0.name) } }
+        }
+    }
+
+    private func jahr(_ titel: LocalizedStringKey, _ wahl: Binding<Int?>) -> some View {
+        Picker(titel, selection: wahl) {
+            Text("Egal").tag(Int?.none)
+            // Ohne Tausenderpunkt.
+            ForEach((1950...Calendar.current.component(.year, from: Date())).reversed(), id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
+        }
+    }
+
+    private var profile: some View {
+        Section {
+            ForEach(modell.einstellungen.profile) { p in
+                LabeledContent {
+                    Button("Anwenden") { try? modell.anwenden(p.id) }
+                    Button { modell.auswahlLoeschen(p.id) } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.borderless).foregroundStyle(.secondary).help("Bildauswahl löschen").accessibilityLabel("Bildauswahl \(p.name) löschen")
+                } label: {
+                    Text(p.name)
+                    if modell.fokus == p.id { Text("Gilt gerade durch den Fokus") }
+                }
+            }
+            LabeledContent {
+                Button("Sichern", action: auswahlSichern).disabled(profilname.trimmingCharacters(in: .whitespaces).isEmpty)
+            } label: {
+                TextField("Name", text: $profilname, prompt: Text("Aktuelle Auswahl sichern als")).labelsHidden().onSubmit(auswahlSichern)
+            }
+        } header: { Text("Gesicherte Auswahl") } footer: {
+            Text("Im Fokus andere Bilder: in den Systemeinstellungen unter „Fokus“ einen Fokusfilter für Immich Wall hinzufügen. In der App „Kurzbefehle“ steht die Auswahl auch bereit.")
+                .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func auswahlSichern() {
+        let n = profilname.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return }
+        modell.auswahlSichern(n)
+        profilname = ""
     }
 
     private var groesse: some View {

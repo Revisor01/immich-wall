@@ -7,8 +7,20 @@ import ImmichWallKern
 @MainActor
 final class Modell: ObservableObject {
     @Published var einstellungen: Einstellungen { didSet { if einstellungen != oldValue { geaendert(oldValue) } } }
+    /// Bildauswahl des laufenden Fokus; die eigenen Einstellungen bleiben darunter unberührt.
+    @Published var fokus: String? { didSet { if fokus != oldValue { UserDefaults.standard.set(fokus, forKey: "fokus"); weckerStellen(); neueAuswahl() } } }
+    /// Was gerade gilt: die Einstellungen, im Fokus mit dessen Bildauswahl.
+    var wirksam: Einstellungen { fokusProfil?.angewandt(auf: einstellungen) ?? einstellungen }
+    var fokusProfil: Profil? { fokus.flatMap { f in einstellungen.profile.first { $0.id == f } } }
+    private var auswahlWartet = false
+
     @Published private(set) var stand: Stand { didSet { speichern(stand, "stand"); weckerStellen() } }
-    @Published private(set) var laedt = false { didSet { leiste.laedt = laedt } }
+    @Published private(set) var laedt = false {
+        didSet {
+            leiste.laedt = laedt
+            if !laedt, auswahlWartet { auswahlWartet = false; neueAuswahl() }
+        }
+    }
     @Published private(set) var meldung: String?
     @Published private(set) var vorschau: NSImage?
     /// Bildschirm, auf den sich Menü und Merken beziehen, wenn jeder ein anderes Bild zeigt.
@@ -54,6 +66,7 @@ final class Modell: ObservableObject {
         quellen = Quellen(zugang: z, ablage: ablage)
         einstellungen = Self.laden("einstellungen") ?? .neu(immich: z.hatImmich)
         stand = Self.laden("stand") ?? Stand()
+        fokus = UserDefaults.standard.string(forKey: "fokus")
     }
 
     /// Erst nach `ordnerOeffnen`: vorher sind Bilder aus dem gewählten Ordner für die App unsichtbar.
@@ -94,6 +107,7 @@ final class Modell: ObservableObject {
         }
         angabenNachtragen()
         gemerkteNachtragen()
+        fokusAbgleichen()
         schreibtischAngleichen()
         nachsehen()
         weckerStellen()
@@ -230,9 +244,9 @@ final class Modell: ObservableObject {
     var aktuelles: Bild? { bild(gewaehlt).map { $0.alle[min(gewaehltesTeil, $0.alle.count - 1)] } }
     private var haupt: Bild? { stand.verlauf.indices.contains(stand.stelle) ? stand.verlauf[stand.stelle] : nil }
     var kannZurueck: Bool { stand.stelle > 0 && !laedt }
-    var naechster: Date? { stand.pause ? nil : einstellungen.naechster(nach: stand.letzterWechsel ?? .distantPast) }
+    var naechster: Date? { stand.pause ? nil : wirksam.naechster(nach: stand.letzterWechsel ?? .distantPast) }
 
-    var motiveHeute: [String] { einstellungen.motive(heute: heute) }
+    var motiveHeute: [String] { wirksam.motive(heute: heute) }
 
     func nachsehen() {
         let neu = Kirchenjahr.heute()
@@ -244,7 +258,7 @@ final class Modell: ObservableObject {
 
     /// Ohne Zugang und ohne Ordner gibt es nichts zu holen.
     var bereit: Bool {
-        Quellen.aktive(einstellungen).contains { q in
+        Quellen.aktive(wirksam).contains { q in
             switch q {
             case .immich: zugang.hatImmich
             case .unsplash: zugang.hatUnsplash
@@ -257,6 +271,32 @@ final class Modell: ObservableObject {
     func weiter() {
         guard !laedt else { return }
         if stand.stelle < stand.verlauf.count - 1 { zeigen(stand.stelle + 1); leiste.zeigen(.vor) } else { holen() }
+    }
+
+    // MARK: Gesicherte Auswahl
+
+    func auswahlSichern(_ name: String) { einstellungen.profile.append(Profil(name: name, aus: einstellungen)) }
+
+    func auswahlLoeschen(_ id: String) {
+        einstellungen.profile.removeAll { $0.id == id }
+        if fokus == id { fokus = nil }
+    }
+
+    func anwenden(_ id: String) throws {
+        guard let p = einstellungen.profile.first(where: { $0.id == id }) else { throw Fehler("Diese Bildauswahl gibt es nicht mehr.") }
+        einstellungen = p.angewandt(auf: einstellungen)
+        neueAuswahl()
+    }
+
+    /// Zeigt gleich ein Bild nach der neuen Auswahl; in der Pause bleibt das Bild stehen.
+    private func neueAuswahl() {
+        guard uhr != nil, !stand.pause, bereit else { return }
+        if laedt { auswahlWartet = true } else { holen() }
+    }
+
+    /// Hat der Fokus gewechselt, während die App nicht lief, gilt der Stand von macOS.
+    private func fokusAbgleichen() {
+        Task { if let f = try? await BilderImFokus.current { fokus = f.auswahl?.id } else { fokus = nil } }
     }
 
     func zurueck() { if kannZurueck { zeigen(stand.stelle - 1); leiste.zeigen(.zurueck) } }
@@ -423,7 +463,7 @@ final class Modell: ObservableObject {
         let dunkel = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let schirme = NSScreen.screens
         let breite = gestreckt ? Int(gesamt.width * (schirme.map(\.backingScaleFactor).max() ?? 2)) : schirme.map { Int($0.frame.width * $0.backingScaleFactor) }.max() ?? 3840
-        var a = Auswahl(einstellungen: einstellungen, heute: heute, systemDunkel: dunkel, bildschirmbreite: breite,
+        var a = Auswahl(einstellungen: wirksam, heute: heute, systemDunkel: dunkel, bildschirmbreite: breite,
                         meiden: stand.gesperrt.union(stand.gezeigt), gesperrt: stand.gesperrt, gemerktOrdner: gemerktOrdner, gemerkt: (stand.gemerkt ?? [:]).mapValues(\.bild))
         a.gestreckt = gestreckt
         a.raster = einstellungen.bilderJeSchirm

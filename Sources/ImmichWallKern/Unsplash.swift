@@ -89,7 +89,7 @@ extension Quellen {
 
     private func laden(_ b: UnsplashBild, motiv: String, _ a: Auswahl) async throws -> Bild? {
         guard let klein = Pruefung.bild(try await hole(b.urls.small, dienst: "Unsplash")),
-              a.einstellungen.helligkeit.passt(Pruefung.helligkeit(klein), systemDunkel: a.systemDunkel) else { return nil }
+              a.einstellungen.helligkeit.passt(Pruefung.helligkeit(klein), systemDunkel: a.systemDunkel, abends: a.abends) else { return nil }
         var gross = URLComponents(url: b.urls.raw, resolvingAgainstBaseURL: false)!
         gross.queryItems = (gross.queryItems ?? []) + [.init(name: b.width >= b.height ? "w" : "h", value: String(min(max(b.width, b.height), a.raster > 1 ? min(a.bildschirmbreite, 2560) : a.bildschirmbreite))), .init(name: "q", value: "88"), .init(name: "fm", value: "jpg"), .init(name: "fit", value: "max")]
         let datei = try ablegen(try await hole(gross.url!, dienst: "Unsplash"), id: b.id, endung: "jpg")

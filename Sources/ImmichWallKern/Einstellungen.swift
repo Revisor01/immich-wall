@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Motivwahl: String, Codable, CaseIterable, Sendable {
-    case kirchenjahr, eigene, beides, sammlungen, personen, alben, zufall
+    case kirchenjahr, eigene, beides, sammlungen, personen, alben, rueckblick, zufall
     public var name: String {
         switch self {
         case .kirchenjahr: String(localized: "Kirchenjahr")
@@ -14,6 +14,7 @@ public enum Motivwahl: String, Codable, CaseIterable, Sendable {
         #endif
         case .personen: String(localized: "Personen")
         case .alben: String(localized: "Alben")
+        case .rueckblick: String(localized: "Heute vor … Jahren")
         case .zufall: String(localized: "Zufall aus der ganzen Mediathek")
         }
     }
@@ -87,23 +88,25 @@ public enum Countdown {
 }
 
 public enum Helligkeit: String, Codable, CaseIterable, Sendable {
-    case alle, dunkel, hell, wieSystem
+    case alle, dunkel, hell, wieSystem, tageszeit
     public var name: String {
         switch self {
         case .alle: String(localized: "Alle Bilder")
         case .dunkel: String(localized: "Nur dunkle")
         case .hell: String(localized: "Nur helle")
         case .wieSystem: String(localized: "Passend zum Hell-/Dunkelmodus")
+        case .tageszeit: String(localized: "Tagsüber hell, abends dunkel")
         }
     }
 
     /// Mittlere Helligkeit 0 bis 1.
-    public func passt(_ wert: Double, systemDunkel: Bool) -> Bool {
+    public func passt(_ wert: Double, systemDunkel: Bool, abends: Bool = false) -> Bool {
         switch self {
         case .alle: true
         case .dunkel: wert < 0.38
         case .hell: wert > 0.5
         case .wieSystem: systemDunkel ? wert < 0.38 : wert > 0.5
+        case .tageszeit: abends ? wert < 0.38 : wert > 0.5
         }
     }
 }
@@ -299,6 +302,12 @@ public struct Einstellungen: Codable, Equatable, Sendable {
     public var personen: [AlbumWahl] = []
     /// Alle Gewählten auf einem Foto statt mindestens einer.
     public var personenZusammen = false
+    /// Nur was in Immich ein Herz hat.
+    public var nurFavoriten = false
+    public var jahrVon: Int?
+    public var jahrBis: Int?
+    public var jahreszeit: Jahreszeit = .alle
+    public var profile: [Profil] = []
     public var format: Bildformat = .quer
     public var gemerkte = false
     public var ordnerAn = false
@@ -351,6 +360,8 @@ public struct Einstellungen: Codable, Equatable, Sendable {
         lies(.raster, &raster); lies(.rasterFugen, &rasterFugen); lies(.sammlungen, &sammlungen)
         // Sammlungen standen zuerst als Text in einem Feld.
         if let text = try? c.decode(String.self, forKey: .sammlungen) { sammlungen = Self.woerter(aus: text).map { let k = Sammlung.kennung($0) ?? $0; return Sammlung(id: k, name: k) } }
+        lies(.nurFavoriten, &nurFavoriten); lies(.jahreszeit, &jahreszeit); lies(.profile, &profile)
+        jahrVon = try? c.decode(Int.self, forKey: .jahrVon); jahrBis = try? c.decode(Int.self, forKey: .jahrBis)
         lies(.personen, &personen); lies(.personenZusammen, &personenZusammen); lies(.format, &format)
         var gespeichert: [String: Kuerzel] = [:]
         lies(.kuerzel, &gespeichert)
@@ -372,7 +383,11 @@ public struct Einstellungen: Codable, Equatable, Sendable {
     /// Mindestens eine Minute, auch wenn das Feld leer oder null ist.
     public var eigenerAbstand: TimeInterval { TimeInterval(min(max(1, abstand), 999) * abstandEinheit.sekunden) }
 
-    public func naechster(nach letzter: Date) -> Date? { takt.naechster(nach: letzter, eigener: eigenerAbstand) }
+    public func naechster(nach letzter: Date) -> Date? {
+        guard let n = takt.naechster(nach: letzter, eigener: eigenerAbstand) else { return nil }
+        // Sonst hinge abends noch stundenlang das helle Bild.
+        return helligkeit == .tageszeit ? min(n, Tageslicht.naechsterWechsel(nach: letzter) ?? n) : n
+    }
 
     public var bilderJeSchirm: Int { min(max(1, raster), Raster.hoechstens) }
 
@@ -393,7 +408,7 @@ public struct Einstellungen: Codable, Equatable, Sendable {
         case .kirchenjahr: return kirche
         case .eigene: return eigeneWoerter.isEmpty ? kirche : eigeneWoerter
         case .beides: return kirche + eigeneWoerter
-        case .sammlungen, .personen, .alben, .zufall: return []
+        case .sammlungen, .personen, .alben, .rueckblick, .zufall: return []
         }
     }
 

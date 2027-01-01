@@ -99,7 +99,9 @@ struct Menue: View {
                     Text(modell.aktuelles?.titel ?? (modell.laedt ? String(localized: "Erstes Bild wird geholt") : String(localized: "Noch kein Bild"))).font(.headline).lineLimit(1)
                 }
                 Spacer(minLength: 6)
-                if modell.einstellungen.motivwahl.nutztKirchenjahr {
+                if let p = modell.fokusProfil {
+                    Label(p.name, systemImage: "moon.fill").font(.callout).lineLimit(1).layoutPriority(1).help("Bildauswahl aus dem laufenden Fokus")
+                } else if modell.einstellungen.motivwahl.nutztKirchenjahr {
                     Circle().fill(modell.heute.farbe.anzeige).overlay(Circle().strokeBorder(.primary.opacity(0.18))).frame(width: 10, height: 10)
                     Text(modell.heute.titel).font(.callout).lineLimit(1).layoutPriority(1)
                 }
