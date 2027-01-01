@@ -24,6 +24,11 @@
 
 - **Auswahl** — bestimmte Personen, gewählte Alben, Zufall aus der ganzen
   Mediathek oder Motive und Schlagwörter über die Suche von Immich
+- **Heute vor … Jahren** — Fotos vom selben Tag aus früheren Jahren
+- **Eingrenzen** — nach Jahr, Jahreszeit, Favoriten oder Helligkeit, auch tagsüber
+  hell und abends dunkel
+- **Fokus und Kurzbefehle** — eine Auswahl sichern und per Fokus oder in der App
+  „Kurzbefehle“ umschalten
 - **Eigener Ordner** — Bilder aus einem Ordner auf dem Mac und gemerkte Bilder
   mischen sich auf Wunsch dazu
 - **Raster** — bis zu neun Fotos je Bildschirm, mit möglichst wenig Beschnitt
