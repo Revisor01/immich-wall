@@ -44,6 +44,25 @@
 - **Favoriten** — ein gemerktes Foto wird auch in Immich zum Favoriten
 - **Kirchenjahr** — auf Wunsch Motive passend zu Zeiten und Feiertagen
 
+## Apple TV
+
+Die Fassung für Apple TV liegt in [`tv/`](tv), mit derselben Bildauswahl, den
+Übergängen und Beschriftungen.
+
+- **Wandbild** — wechselnde Fotos im Vollbild; links und rechts zurück und weiter,
+  Play/Pause hält an, ein Klick zeigt Favorit, Infos und das Album
+- **Startet von selbst** — nach einer Ruhezeit oder gleich beim Öffnen. Apple TV
+  lässt andere Apps nicht als Bildschirmschoner des Systems zu, deshalb geht das,
+  solange Immich Wall offen ist
+- **Alles durchsehen** — Fotos nach Monaten, Alben, Personen, Orte, Favoriten und
+  Suche, auch Videos; alles davon lässt sich als Wandbild zeigen
+- **Startbildschirm** — über der App Fotos vom selben Tag aus früheren Jahren
+- **Link** — `immichwall://wandbild` öffnet das Wandbild, etwa aus Home Assistant
+
+Ab tvOS 18. Anmelden mit API-Schlüssel oder mit E-Mail und Passwort; dann legt die
+App in Immich einen eigenen Schlüssel an und behält das Passwort nicht. Der
+Schlüssel liegt im Schlüsselbund von Apple TV.
+
 ## Installieren
 
 Ab macOS 15, auf Apple- und Intel-Macs.
@@ -73,6 +92,7 @@ scripts/bauen.sh installieren   # bauen und nach /Applications legen
 scripts/bauen.sh dmg            # Abbild zum Weitergeben bauen
 swift test
 python3 scripts/texte.py        # ist alles übersetzt?
+open tv/ImmichWall.xcodeproj    # die App für Apple TV
 ```
 
 ## Hilfe und Mitmachen

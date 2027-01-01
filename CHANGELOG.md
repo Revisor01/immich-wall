@@ -13,6 +13,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Bildauswahl mit Namen sichern und mit einem Klick wieder anwenden.
 - Im Fokus andere Bilder als sonst, über einen Fokusfilter in den Systemeinstellungen.
 - Aktionen für die App „Kurzbefehle“: nächstes und vorheriges Bild, merken, anhalten, Bildauswahl wechseln.
+- Apple TV: eigene App mit Wandbild im Vollbild, gleicher Bildauswahl, Übergängen und Beschriftung, auf Wunsch mit Uhrzeit.
+- Apple TV: Das Wandbild startet nach einer Ruhezeit von selbst oder gleich beim Öffnen; jede Taste führt zurück.
+- Apple TV: Fotos nach Monaten, Alben, Personen, Orte, Favoriten und Suche durchsehen, Videos abspielen, alles auch als Wandbild zeigen.
+- Apple TV: Anmelden mit API-Schlüssel oder mit E-Mail und Passwort.
+- Apple TV: Fotos vom selben Tag aus früheren Jahren auf dem Startbildschirm.
 
 ### Geändert
 
