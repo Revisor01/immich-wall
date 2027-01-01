@@ -21,6 +21,7 @@ final class Start: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var abos: Set<AnyCancellable> = []
 
     func applicationDidFinishLaunching(_: Notification) {
+        Laufend.modell = modell
         leiste()
         modell.starten()
         if CommandLine.arguments.contains("--einstellungen") || !modell.eingerichtet { einstellungen() }

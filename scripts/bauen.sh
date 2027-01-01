@@ -20,6 +20,7 @@ cp -R Resources/symbol-dunkel.icns Resources/container-migration.plist Resources
 if [ -n "${UNSPLASH:-}" ]; then cat Resources/unsplash-en.strings >> "$app/Contents/Resources/en.lproj/Localizable.strings"; fi
 # Ohne eigene deutsche Datei fiele macOS auf Englisch zurück.
 sed -E 's/^("([^"\\]|\\.)*") = .*/\1 = \1;/' "$app/Contents/Resources/en.lproj/Localizable.strings" > "$app/Contents/Resources/de.lproj/Localizable.strings"
+scripts/kurzbefehle.sh "$app/Contents/Resources"
 xattr -cr "$app"
 version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
 rechte=Resources/ImmichWall.entitlements

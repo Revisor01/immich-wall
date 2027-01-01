@@ -30,6 +30,11 @@
 
 - **Pick what you see** — certain people, selected albums, random photos from
   your whole library, or motifs and keywords through Immich's smart search
+- **On this day** — photos from the same day in earlier years
+- **Narrow it down** — by year, season, favorites or brightness, including light
+  by day and dark in the evening
+- **Focus and Shortcuts** — save a selection and switch to it with a macOS Focus
+  or from the Shortcuts app
 - **Your own folder** — images from a folder on your Mac and the ones you saved
   can join in
 - **Grid** — up to nine photos per display, arranged so little gets cropped
