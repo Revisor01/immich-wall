@@ -4,14 +4,12 @@ import ImmichWallKern
 /// Fotos über der App auf dem Startbildschirm.
 final class Regalinhalt: TVTopShelfContentProvider {
     override func loadTopShelfContent() async -> (any TVTopShelfContent)? {
-        let merker = Schluesselbund.einstellungen
-        let f = merker.data(forKey: "fernsehen").flatMap { try? JSONDecoder().decode(Fernsehen.self, from: $0) } ?? Fernsehen()
-        let z = Schluesselbund.lesen()
-        guard f.regal != .aus, z.hatImmich,
-              let ordner = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Schluesselbund.gruppe)?.appendingPathComponent("Library/Caches/Regal") else { return nil }
+        let art = Schluesselbund.regal, z = Schluesselbund.lesen()
+        guard art != .aus, z.hatImmich else { return nil }
+        let ordner = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Regal")
         // Die Bilder vom letzten Mal braucht niemand mehr.
         try? FileManager.default.removeItem(at: ordner)
-        guard let bilder = try? await Quellen(zugang: z, ablage: ordner).regal(f.regal, anzahl: 6), !bilder.isEmpty else { return nil }
+        guard let bilder = try? await Quellen(zugang: z, ablage: ordner).regal(art, anzahl: 6), !bilder.isEmpty else { return nil }
         return TVTopShelfCarouselContent(style: .details, items: bilder.map { b in
             let i = TVTopShelfCarouselItem(identifier: b.id)
             i.contextTitle = b.motiv

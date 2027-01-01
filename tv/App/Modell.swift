@@ -10,13 +10,18 @@ final class Modell {
 
     private(set) var zugang: Zugang
     private(set) var quellen: Quellen
-    var fern: Fernsehen { didSet { if fern != oldValue { sichern() } } }
+    var fern: Fernsehen {
+        didSet {
+            if fern != oldValue { sichern() }
+            if fern.regal != oldValue.regal { Schluesselbund.regal = fern.regal; TVTopShelfContentProvider.topShelfContentDidChange() }
+        }
+    }
     @ObservationIgnored var zugangGeaendert: () -> Void = {}
     /// Zuletzt gezeigte Fotos, damit sich der Zufall nicht gleich wiederholt.
     @ObservationIgnored private(set) var gezeigt: [String]
 
     static let ablage = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Wandbild")
-    private static let merker = Schluesselbund.einstellungen
+    private static let merker = UserDefaults.standard
 
     private init() {
         let z = Schluesselbund.lesen()
@@ -38,7 +43,6 @@ final class Modell {
 
     private func sichern() {
         if let d = try? JSONEncoder().encode(fern) { Self.merker.set(d, forKey: "fernsehen") }
-        TVTopShelfContentProvider.topShelfContentDidChange()
     }
 
     func merken(_ b: Bild) {
