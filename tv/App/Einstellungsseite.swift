@@ -77,20 +77,20 @@ struct EinstellungenSeite: View {
                     Picker("Wandbild nach Ruhe von", selection: $modell.fern.ruhezeit) { ForEach(Fernsehen.ruhezeiten, id: \.self) { Text(Self.dauer($0)).tag($0) } }
                     Schalter(titel: "Beim Öffnen gleich das Wandbild", an: $modell.fern.beimOeffnen)
                 } header: { Text("Bildschirmschoner") } footer: {
-                    Text("Apple TV lässt als Bildschirmschoner nur die eigenen zu. Solange diese App offen ist, übernimmt das Wandbild diese Aufgabe; jede Taste führt zurück. Wähle eine kürzere Zeit als in den Einstellungen von Apple TV, sonst kommt dessen Bildschirmschoner zuerst.")
+                    Text("Apple TV lässt als Bildschirmschoner nur die eigenen zu. Solange diese App offen ist, übernimmt das Wandbild diese Aufgabe; jede Taste führt zurück. Wähle eine kürzere Zeit als in den Einstellungen von Apple TV, sonst kommt dessen Bildschirmschoner zuerst.").foregroundStyle(Color(white: 0.68))
                 }
                 .pickerStyle(.navigationLink)
                 Section {
                     wahl("Auf dem Startbildschirm", $modell.fern.regal, \.name)
-                } footer: { Text("Liegt die App in der obersten Reihe, zeigt Apple TV darüber Fotos, auch wenn die App zu ist. Alle im Raum können sie sehen.") }
+                } footer: { Text("Liegt die App in der obersten Reihe, zeigt Apple TV darüber Fotos, auch wenn die App zu ist. Alle im Raum können sie sehen.").foregroundStyle(Color(white: 0.68)) }
                 .pickerStyle(.navigationLink)
                 Section {
                     LabeledContent("Server", value: modell.zugang.immichURL?.host() ?? "")
                     Button("Abmelden") { abmelden = true }.accessibilityIdentifier("abmelden")
-                } header: { Text("Zugang") } footer: { Text("Rechte des API-Schlüssels: \(Quellen.rechte.joined(separator: ", ")).") }
+                } header: { Text("Zugang") } footer: { Text("Rechte des API-Schlüssels: \(Quellen.rechte.joined(separator: ", ")).").foregroundStyle(Color(white: 0.68)) }
                 Section {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
-                } footer: { Text("Kein offizielles Programm von Immich. Quelltext: github.com/Revisor01/immich-wall") }
+                } footer: { Text("Kein offizielles Programm von Immich. Quelltext: github.com/Revisor01/immich-wall").foregroundStyle(Color(white: 0.68)) }
             }
         }
         .alert("Abmelden?", isPresented: $abmelden) {
