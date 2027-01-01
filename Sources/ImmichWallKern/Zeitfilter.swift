@@ -51,8 +51,8 @@ public struct Fenster: Equatable, Sendable {
         let f = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
         var d: [String: Any] = [:]
         if let ab { d["takenAfter"] = ab.formatted(f) }
-        // Immich zählt die Grenze mit.
-        if let bis { d["takenBefore"] = bis.addingTimeInterval(-0.001).formatted(f) }
+        // Immich zählt die Grenze mit; die Ausgabe schneidet auf Millisekunden ab.
+        if let bis { d["takenBefore"] = bis.addingTimeInterval(-0.0005).formatted(f) }
         return d
     }
 }

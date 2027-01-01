@@ -9,7 +9,6 @@ echo '["AppIntent","EntityQuery","AppEntity","TransientEntity","AppEnum","AppSho
 grund=(xcrun swiftc -sdk "$sdk" -target "$dreier" -swift-version 6 -parse-as-library -wmo -I "$t")
 "${grund[@]}" -emit-module -module-name ImmichWallKern -emit-module-path "$t/ImmichWallKern.swiftmodule" Sources/ImmichWallKern/*.swift
 "${grund[@]}" -c -module-name ImmichWall -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend "$t/protokolle.json" -o "$t/ImmichWall.o" Sources/ImmichWall/*.swift
-ls "$t"
 printf '%s\n' "$PWD"/Sources/ImmichWall/*.swift > "$t/quellen"
 find "$t" . -maxdepth 1 -name '*.swiftconstvalues' > "$t/werte"
 xcrun appintentsmetadataprocessor --toolchain-dir "$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")" --module-name ImmichWall --sdk-root "$sdk" \
