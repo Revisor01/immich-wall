@@ -73,7 +73,19 @@ public struct Styling: Codable, Equatable, Sendable {
             s.titelSchrift = "Avenir-Light"; s.titelGroesse = 50; s.titelSperrung = 9; s.titelVersalien = true
             s.textSchrift = "Avenir-Medium"; s.textGroesse = 20; s.textSperrung = 1.6
         }
+        #if os(tvOS)
+        s.ersatzschriften()
+        #endif
         return s
+    }
+
+    /// Apple TV bringt nicht alle Schriften des Mac mit; die nächsten Verwandten.
+    mutating func ersatzschriften() {
+        let ersatz = ["AvenirNextCondensed-Heavy": "HelveticaNeue-CondensedBlack", "AvenirNextCondensed-DemiBold": "HelveticaNeue-CondensedBold", "BodoniSvtyTwoITCTT-BookIta": "Baskerville-Italic", "SignPainter-HouseScript": "SavoyeLetPlain"]
+        // Savoye läuft viel kleiner als SignPainter.
+        if titelSchrift == "SignPainter-HouseScript" { titelGroesse *= 1.25; textGroesse *= 1.4 }
+        titelSchrift = ersatz[titelSchrift] ?? titelSchrift
+        textSchrift = ersatz[textSchrift] ?? textSchrift
     }
 
     public struct Zeilen: Equatable, Sendable {

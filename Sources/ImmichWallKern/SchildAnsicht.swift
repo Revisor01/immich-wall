@@ -1,24 +1,22 @@
 import SwiftUI
-import ImmichWallKern
 
 extension Color {
-    init(hex: String) {
+    public init(hex: String) {
         let (r, g, b) = Styling.rgb(hex) ?? (1, 1, 1)
         self.init(.sRGB, red: r, green: g, blue: b)
-    }
-
-    var hex: String {
-        let f = NSColor(self).usingColorSpace(.sRGB) ?? .white
-        return String(format: "#%02X%02X%02X", Int((f.redComponent * 255).rounded()), Int((f.greenComponent * 255).rounded()), Int((f.blueComponent * 255).rounded()))
     }
 }
 
 /// Die Beschriftung; `e` ist ein Tausendstel der Bildschirmhöhe, mal gewählte Größe.
-struct SchildAnsicht: View {
-    let angaben: Angaben
-    let wahl: Beschriftung
+public struct SchildAnsicht: View {
+    public let angaben: Angaben
+    public let wahl: Beschriftung
     let dunkleSchrift: Bool
     let e: CGFloat
+
+    public init(angaben: Angaben, wahl: Beschriftung, dunkleSchrift: Bool, e: CGFloat) {
+        self.angaben = angaben; self.wahl = wahl; self.dunkleSchrift = dunkleSchrift; self.e = e
+    }
 
     private var s: Styling { wahl.styling }
     private var kante: HorizontalAlignment { wahl.ecke.rechts ? .trailing : .leading }
@@ -33,7 +31,7 @@ struct SchildAnsicht: View {
         return 0.3 * r + 0.59 * g + 0.11 * b > 0.55
     }
 
-    var body: some View {
+    public var body: some View {
         let z = s.zeilen(angaben)
         let schein: Color = (s.farbeAutomatisch ? dunkel : hell(s.farbe) < 0.5) ? .white : .black
         let staerke = s.schatten * (schein == .white ? 1.5 : 1)

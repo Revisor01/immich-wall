@@ -95,14 +95,19 @@ public struct Fehler: LocalizedError, Equatable {
     public let text: String
     /// Die Quelle antwortet, hat aber nichts Passendes: ein neuer Versuch mit anderem Los lohnt sich.
     let leer: Bool
+    /// Antwort des Dienstes, wenn er eine gegeben hat.
+    public let status: Int?
     public var errorDescription: String? { text }
-    public init(_ text: String.LocalizationValue, leer: Bool = false) { self.text = String(localized: text); self.leer = leer }
+    public init(_ text: String.LocalizationValue, leer: Bool = false, status: Int? = nil) { self.text = String(localized: text); self.leer = leer; self.status = status }
 }
 
 public struct Album: Codable, Identifiable, Equatable, Sendable {
     public let id: String
     public let albumName: String
     public let assetCount: Int
+    public var albumThumbnailAssetId: String?
+    /// Aufnahmetag des neuesten Fotos.
+    public var endDate: String?
 }
 
 public struct Person: Codable, Identifiable, Equatable, Sendable {
@@ -136,6 +141,10 @@ public struct Auswahl: Sendable {
     public var gestreckt = false
     /// Bilder im Raster dürfen kleiner sein und brauchen kein Panorama.
     public var raster = 1
+    /// Fassung von Immich, die geladen wird; die Vorschau schont schwache Geräte.
+    public var groesse = "fullsize"
+    /// Ohne Bilderkennung auf dem Gerät: Bildschirmfotos gehen dann nach Name und Format, Menschen nach den Gesichtern in Immich.
+    public var ohneVision = false
     private var breit: Bool { gestreckt && raster == 1 }
     var mindestens: Int { raster > 1 ? min(einstellungen.mindestbreite, 1600) : einstellungen.mindestbreite }
     var quer: Bool { breit || einstellungen.format == .quer }
@@ -295,6 +304,7 @@ public final class Quellen: Sendable {
     static func suche(_ e: Einstellungen) -> [String: Any] {
         var frage: [String: Any] = ["type": "IMAGE", "withExif": true, "size": e.motivwahl.istMotiv ? 120 : 250]
         if e.nurFavoriten { frage["isFavorite"] = true }
+        if let ort = e.ort { frage["city"] = ort }
         frage.merge(Fenster.jahre(e.jahrVon, e.jahrBis).frage) { $1 }
         // Mehrere Alben oder Personen in einer Anfrage hieße „in allen zugleich“.
         if e.motivwahl == .alben, let album = e.alben.randomElement() { frage["albumIds"] = [album.id] }
@@ -334,7 +344,12 @@ public final class Quellen: Sendable {
     }
 
     static func brauchbar(_ b: ImmichBild, _ a: Auswahl) -> Bool {
-        !a.gesperrt.contains(b.id) && eignet(b, mindestbreite: a.mindestens, passt: a.passt) && (a.einstellungen.motivwahl == .rueckblick || a.einstellungen.jahreszeit.passt(b.localDateTime))
+        !a.gesperrt.contains(b.id) && !(a.ohneVision && bildschirmfoto(b.originalFileName)) && eignet(b, mindestbreite: a.mindestens, passt: a.passt) && (a.einstellungen.motivwahl == .rueckblick || a.einstellungen.jahreszeit.passt(b.localDateTime))
+    }
+
+    static func bildschirmfoto(_ name: String?) -> Bool {
+        guard let n = name?.lowercased() else { return false }
+        return n.hasSuffix(".png") || n.contains("screenshot") || n.contains("bildschirmfoto")
     }
 
     /// Jahre, in denen nach Jahrestagen gesucht wird; ohne Eingrenzung die letzten dreißig.
@@ -387,9 +402,9 @@ public final class Quellen: Sendable {
         }
         guard let vorschau = Pruefung.bild(try await immich("assets/\(b.id)/thumbnail?size=preview")),
               a.einstellungen.helligkeit.passt(Pruefung.helligkeit(vorschau), systemDunkel: a.systemDunkel, abends: a.abends),
-              Pruefung.guete(vorschau) ?? 1 > 0,
-              !ohneMenschen || !Pruefung.zeigtMenschen(vorschau) else { return nil }
-        let daten = try await immich("assets/\(b.id)/thumbnail?size=fullsize")
+              a.ohneVision || Pruefung.guete(vorschau) ?? 1 > 0,
+              a.ohneVision || !ohneMenschen || !Pruefung.zeigtMenschen(vorschau) else { return nil }
+        let daten = try await immich("assets/\(b.id)/thumbnail?size=\(a.groesse)")
         let datei = try ablegen(daten, id: b.id, endung: Self.endung(daten))
         let ort = [b.exifInfo?.city, b.exifInfo?.country].compactMap { $0 }.joined(separator: ", ")
         let link = zugang.immichURL?.appendingPathComponent("photos/\(b.id)")
@@ -479,9 +494,9 @@ public final class Quellen: Sendable {
         case 300..<400:
             let ziel = (antwort as? HTTPURLResponse)?.value(forHTTPHeaderField: "Location").flatMap { URL(string: $0, relativeTo: url)?.absoluteURL }
             throw Fehler("Die Adresse leitet weiter nach \([ziel?.scheme, ziel?.host()].compactMap { $0 }.joined(separator: "://")). Trage sie so in den Einstellungen ein.")
-        case 401: throw Fehler("\(dienst) lehnt den Zugang ab.")
+        case 401: throw Fehler("\(dienst) lehnt den Zugang ab.", status: status)
         case 403 where dienst != "Immich", 429: throw Fehler("\(dienst) erlaubt gerade keine weiteren Abfragen.")
-        default: throw Fehler("\(dienst) antwortet mit Fehler \(status).")
+        default: throw Fehler("\(dienst) antwortet mit Fehler \(status).", status: status)
         }
     }
 }

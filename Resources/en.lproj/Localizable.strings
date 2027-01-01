@@ -378,3 +378,13 @@
 "Überblenden" = "Crossfade";
 "Übergang" = "Transition";
 "Übergang abspielen" = "Play transition";
+"Automatisch" = "Automatic";
+"E-Mail-Adresse oder Passwort stimmen nicht." = "The email address or password is incorrect.";
+"Fotos und Videos" = "Photos and videos";
+"Immich hat keinen API-Schlüssel angelegt. Erstelle ihn dort in den Kontoeinstellungen und trage ihn hier ein." = "Immich did not create an API key. Create one there in the account settings and enter it here.";
+"Nichts" = "Nothing";
+"Nur Fotos" = "Photos only";
+"Nur Videos" = "Videos only";
+"Sparsam" = "Economical";
+"Volle Auflösung" = "Full resolution";
+"Zufällige Fotos" = "Random photos";
