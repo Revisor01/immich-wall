@@ -86,7 +86,7 @@ public struct Profil: Codable, Equatable, Identifiable, Sendable {
         n.unsplash = a.unsplash; n.unsplashNurErsatz = a.unsplashNurErsatz; n.sammlungen = a.sammlungen
         n.immich = a.immich; n.ordnerAn = a.ordnerAn; n.gemerkte = a.gemerkte
         n.alben = a.alben; n.personen = a.personen; n.personenZusammen = a.personenZusammen; n.menschen = a.menschen
-        n.nurFavoriten = a.nurFavoriten; n.jahrVon = a.jahrVon; n.jahrBis = a.jahrBis; n.jahreszeit = a.jahreszeit; n.helligkeit = a.helligkeit
+        n.nurFavoriten = a.nurFavoriten; n.jahrVon = a.jahrVon; n.jahrBis = a.jahrBis; n.jahreszeit = a.jahreszeit; n.ort = a.ort; n.helligkeit = a.helligkeit
         return n
     }
 }

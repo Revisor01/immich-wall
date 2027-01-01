@@ -31,11 +31,16 @@ public enum Rahmen {
 
     /// `schirm` ist die ganze Fläche; mit `ausschnitt` entsteht nur der Teil für einen Bildschirm.
     public static func bauen(_ quelle: URL, schirm: CGSize, ausschnitt: CGRect? = nil, ziel: URL) throws {
+        guard let fertig = bild(quelle, schirm: schirm, ausschnitt: ausschnitt) else { throw Fehler("Das Bild ließ sich nicht einpassen.") }
+        try sichern(fertig, ziel)
+    }
+
+    public static func bild(_ quelle: URL, schirm: CGSize, ausschnitt: CGRect? = nil) -> CGImage? {
         let teil = ausschnitt ?? CGRect(origin: .zero, size: schirm), h = schirm.height
         let masse = Pruefung.masse(quelle) ?? (0, 0), einpassen = noetig(bild: masse, schirm: schirm)
         guard let daten = try? Data(contentsOf: quelle), let scharf = Pruefung.bild(daten, kante: einpassen ? Int(h) : kante(masse, fuellt: schirm)), let klein = Pruefung.bild(daten, kante: 640),
               let c = CGContext(data: nil, width: Int(teil.width), height: Int(teil.height), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
-        else { throw Fehler("Das Bild ließ sich nicht einpassen.") }
+        else { return nil }
         c.interpolationQuality = .high
         c.translateBy(x: -teil.minX, y: -teil.minY)
         if einpassen {
@@ -46,8 +51,7 @@ public enum Rahmen {
             c.setShadow(offset: .zero, blur: h * 0.03, color: CGColor(gray: 0, alpha: 0.6))
         }
         c.draw(scharf, in: mittig(scharf, in: schirm, fuellen: !einpassen))
-        guard let fertig = c.makeImage() else { throw Fehler("Das Bild ließ sich nicht einpassen.") }
-        try sichern(fertig, ziel)
+        return c.makeImage()
     }
 
     /// Für kleine Bilder gedacht: Auf große Flächen gezogen, sieht man den Unterschied nicht.

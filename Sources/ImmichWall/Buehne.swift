@@ -91,34 +91,11 @@ final class Buehne {
         huelle.frame = wurzel.bounds
         huelle.addSublayer(neu)
         wurzel.addSublayer(huelle)
-        neu.add(fahrt(s), forKey: "fahrt")
+        neu.add(Einblendung.fahrt(s.datei.lastPathComponent, zoom: s.zoom, flaeche: s.flaeche.size, schwenk: s.schwenk, dauer: Self.dauer, beginn: beginn), forKey: "fahrt")
         CATransaction.commit()
         p.lager = neu
         Einblendung.zeigen(huelle, art, weich: bild.weich, bildflaeche: s.flaeche) { alt?.superlayer?.removeFromSuperlayer() }
         anhalten(p)
-    }
-
-    private func fahrt(_ s: Szene) -> CAAnimation {
-        let z = 1 + s.zoom
-        var ziel = CATransform3DMakeScale(z, z, 1)
-        if s.schwenk {
-            // Aus dem Namen abgeleitet: jedes Bild fährt anders, dasselbe immer gleich.
-            let n = s.datei.lastPathComponent.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
-            let winkel = Double(n % 360) * .pi / 180
-            // Höchstens so weit, wie der Zoom Rand schafft.
-            ziel = CATransform3DConcat(ziel, CATransform3DMakeTranslation(cos(winkel) * s.zoom / 2 * s.flaeche.width * 0.95, sin(winkel) * s.zoom / 2 * s.flaeche.height * 0.95, 0))
-        }
-        let a = CABasicAnimation(keyPath: "transform")
-        a.fromValue = CATransform3DIdentity
-        a.toValue = ziel
-        a.duration = Self.dauer
-        a.autoreverses = true
-        a.repeatCount = .infinity
-        a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        a.beginTime = beginn
-        // Langsame Fahrt braucht keine volle Bildrate, das spart Strom.
-        a.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30)
-        return a
     }
 
     private func anhalten(_ p: Platz) {

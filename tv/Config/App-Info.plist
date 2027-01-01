@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+<key>CFBundleName</key><string>Immich Wall</string>
+<key>CFBundleDisplayName</key><string>Immich Wall</string>
+<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleURLTypes</key><array><dict>
+<key>CFBundleURLName</key><string>de.godsapp.immich-wall</string>
+<key>CFBundleURLSchemes</key><array><string>immichwall</string></array>
+</dict></array>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
+<key>LSRequiresIPhoneOS</key><true/>
+<key>UILaunchScreen</key><dict/>
+<key>UIUserInterfaceStyle</key><string>Dark</string>
+<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+<key>UIApplicationSceneManifest</key><dict>
+<key>UIApplicationSupportsMultipleScenes</key><false/>
+<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>
+<key>UISceneConfigurationName</key><string>Standard</string>
+<key>UISceneDelegateClassName</key><string>$(PRODUCT_MODULE_NAME).Szene</string>
+</dict></array></dict></dict>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
+<key>NSLocalNetworkUsageDescription</key><string>Immich Wall holt Bilder von deinem Immich-Server, auch wenn er im Heimnetz steht.</string>
+</dict></plist>

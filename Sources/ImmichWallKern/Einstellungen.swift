@@ -307,6 +307,8 @@ public struct Einstellungen: Codable, Equatable, Sendable {
     public var jahrVon: Int?
     public var jahrBis: Int?
     public var jahreszeit: Jahreszeit = .alle
+    /// Nur Fotos aus diesem Ort, so wie Immich ihn nennt.
+    public var ort: String?
     public var profile: [Profil] = []
     public var format: Bildformat = .quer
     public var gemerkte = false
@@ -362,6 +364,7 @@ public struct Einstellungen: Codable, Equatable, Sendable {
         if let text = try? c.decode(String.self, forKey: .sammlungen) { sammlungen = Self.woerter(aus: text).map { let k = Sammlung.kennung($0) ?? $0; return Sammlung(id: k, name: k) } }
         lies(.nurFavoriten, &nurFavoriten); lies(.jahreszeit, &jahreszeit); lies(.profile, &profile)
         jahrVon = try? c.decode(Int.self, forKey: .jahrVon); jahrBis = try? c.decode(Int.self, forKey: .jahrBis)
+        ort = try? c.decode(String.self, forKey: .ort)
         lies(.personen, &personen); lies(.personenZusammen, &personenZusammen); lies(.format, &format)
         var gespeichert: [String: Kuerzel] = [:]
         lies(.kuerzel, &gespeichert)

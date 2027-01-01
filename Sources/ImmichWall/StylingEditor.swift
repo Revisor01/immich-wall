@@ -140,3 +140,10 @@ struct SchriftWahl: View {
         if alle.count > 1 { Picker("Schnitt", selection: $schrift) { ForEach(alle, id: \.name) { Text($0.stil).tag($0.name) } } }
     }
 }
+
+extension Color {
+    var hex: String {
+        let f = NSColor(self).usingColorSpace(.sRGB) ?? .white
+        return String(format: "#%02X%02X%02X", Int((f.redComponent * 255).rounded()), Int((f.greenComponent * 255).rounded()), Int((f.blueComponent * 255).rounded()))
+    }
+}

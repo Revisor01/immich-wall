@@ -54,6 +54,25 @@
   <img src="docs/settings.png" alt="Settings window" width="100%">
 </p>
 
+## Apple TV
+
+A version for Apple TV lives in [`tv/`](tv), with the same photo selection,
+transitions and captions.
+
+- **Wall** — fills the screen with changing photos; left and right for previous
+  and next, play/pause to hold, click for favorite, details and the album
+- **Starts by itself** — after a while without input, or as soon as you open the
+  app. Apple TV does not allow other apps as its system screen saver, so this
+  works while Immich Wall is open
+- **Browse everything** — photos by month, albums, people, places, favorites and
+  search, videos included; show any of them as the wall
+- **Top Shelf** — photos from this day in earlier years above the home screen
+- **Link** — `immichwall://wandbild` opens the wall, for example from Home Assistant
+
+Requires tvOS 18 or later. Sign in with an API key, or with email and password;
+the app then creates its own key in Immich and does not keep the password. The
+key is stored in the Apple TV keychain.
+
 ## Install
 
 Requires macOS 15 or later, on Apple silicon or Intel.
@@ -81,6 +100,7 @@ scripts/bauen.sh installieren   # build and copy to /Applications
 scripts/bauen.sh dmg            # build the disk image
 swift test
 python3 scripts/texte.py        # are all texts translated?
+open tv/ImmichWall.xcodeproj    # the Apple TV app
 ```
 
 German is the source language of the interface; translations live in

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["Sources/**", "Tests/**", "Resources/**", "scripts/**", "Package.swift", ".github/workflows/tests.yml"]
+    paths: ["Sources/**", "Tests/**", "Resources/**", "scripts/**", "Package.swift", "tv/**", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,3 +26,25 @@ jobs:
       - run: swift test --scratch-path .build/unsplash -Xswiftc -DUNSPLASH
       - run: python3 scripts/texte.py
       - run: python3 scripts/texte.py --unsplash
+
+  apple-tv:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/texte.py --tv
+      - name: Bau für das Gerät
+        run: xcodebuild build -quiet -project tv/ImmichWall.xcodeproj -scheme "Immich Wall" -destination generic/platform=tvOS CODE_SIGNING_ALLOWED=NO -derivedDataPath .build/tv-geraet
+      - name: Bedienung im Simulator
+        run: |
+          python3 tv/UITests/server.py 2283 &
+          geraet=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("tvOS")) | .value[]][-1].udid')
+          xcodebuild test -quiet -project tv/ImmichWall.xcodeproj -scheme "Immich Wall" -destination "id=$geraet" -derivedDataPath .build/tv -resultBundlePath .build/tv.xcresult
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apple-tv
+          path: .build/tv.xcresult
+          retention-days: 3
